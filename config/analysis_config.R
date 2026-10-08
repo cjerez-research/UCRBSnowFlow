@@ -10,8 +10,31 @@ N_ANALYSIS_YEARS <- length(ANALYSIS_YEARS)
 YEAR_COL   <- "wyears"
 TARGET_COL <- "Flow_spg"
 
+# SWE reconstruction period retained from the manuscript / legacy SPS analysis.
+SWE_CALIBRATION_START <- 1986L
+SWE_CALIBRATION_END   <- 2025L
+
+SOURCE_FLOW_FILE <- file.path(
+  "data", "source_inputs",
+  "NaturalFlows_current_provisional_1906_2025.rds"
+)
+SOURCE_PRISM_FILE <- file.path(
+  "data", "source_inputs",
+  "PRISM_above6500ft_UCRBmonthly_droughtidx_1920-01-01_2025-10-01.rds"
+)
+SOURCE_SWE_FILE <- file.path(
+  "data", "source_inputs",
+  "ucrb_swe_1986_2025.xlsx"
+)
+
+LEGACY_REFERENCE_FILE <- file.path(
+  "data", "legacy_reference",
+  "SPS_ForecastData_1950_2024.rds"
+)
+
 ANALYSIS_INPUT_FILE <- file.path(
-  "data", "analysis_inputs", "SPS_ForecastData_1950_2024.rds"
+  "data", "analysis_inputs",
+  "SPS_ForecastData_1950_2024.rds"
 )
 
 MODEL_IDS <- paste0("M", 0:5)

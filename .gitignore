@@ -1,0 +1,12 @@
+.DS_Store
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+renv/library/
+renv/staging/
+*.tmp
+*.log
+
+# Data and scientific outputs are intentionally versioned in this repository.

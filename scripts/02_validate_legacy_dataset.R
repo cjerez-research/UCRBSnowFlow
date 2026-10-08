@@ -160,4 +160,4 @@ cat("Variables identical within 1e-10: ",
 cat("Year-type changes: ",
     class_compare[same_class != TRUE, .N], "\n", sep = "")
 cat("\nLargest differences:\n")
-print(comparison[order(-max_abs_diff)][1:min(.N, 10L)])
+print(utils::head(comparison[order(-max_abs_diff)], 10L))

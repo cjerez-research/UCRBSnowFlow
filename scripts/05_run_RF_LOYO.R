@@ -1,0 +1,241 @@
+# MODEL 05 =====================================================================
+# FINAL RANDOM FOREST LOYO FOR FIXED M0-M5 CONFIGURATIONS
+#
+# Adapted from InterannualFlowForecast final RF engine:
+#   * ranger
+#   * mtry tuned by OOB MSE inside each training fold
+#   * 500-tree final forest
+#   * tree-level predictions retained as the RF ensemble
+#
+# Unlike IFF, predictors are fixed by M0-M5 and there is no RET50 screening.
+# =============================================================================
+
+rm(list = ls())
+gc()
+
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ranger)
+})
+
+if (!file.exists("scripts/00_setup.R")) {
+  stop("Run this script from the UCRBSnowFlow repository root.")
+}
+source("scripts/00_setup.R")
+source(file.path(repo_root, "R", "model_registry.R"))
+source(file.path(repo_root, "R", "fit_rf.R"))
+
+model_registry_file <- file.path(
+  derived_dir, "03_model_registry", "03_model_registry.rds"
+)
+fold_file <- file.path(
+  derived_dir, "04_LOYO_registry", "04_LOYO_fold_registry.rds"
+)
+membership_file <- file.path(
+  derived_dir, "04_LOYO_registry", "04_LOYO_membership.rds"
+)
+
+required <- c(
+  analysis_input_file, model_registry_file, fold_file, membership_file
+)
+missing <- required[!file.exists(required)]
+if (length(missing)) {
+  stop("Missing required input(s):\n  ", paste(missing, collapse = "\n  "))
+}
+
+dat <- as.data.table(readRDS(analysis_input_file))
+dat <- dat[get(YEAR_COL) %in% ANALYSIS_YEARS]
+setorderv(dat, YEAR_COL)
+
+model_registry <- as.data.table(readRDS(model_registry_file))
+fold_registry <- as.data.table(readRDS(fold_file))
+membership <- as.data.table(readRDS(membership_file))
+
+out_dir <- file.path(forecast_dir, "05_RF_LOYO")
+met_dir <- file.path(metric_dir, "05_RF_LOYO")
+aud_dir <- file.path(audit_dir, "05_RF_LOYO")
+chk_dir <- file.path(model_dir, "05_RF_LOYO", "checkpoints")
+for (dd in c(out_dir, met_dir, aud_dir, chk_dir)) {
+  dir.create(dd, recursive = TRUE, showWarnings = FALSE)
+}
+
+members_list <- list()
+summary_list <- list()
+importance_list <- list()
+tuning_list <- list()
+diagnostics_list <- list()
+counter <- 0L
+
+for (m_idx in seq_len(nrow(model_registry))) {
+  model_id <- model_registry$model_id[m_idx]
+  predictors <- predictors_for_model(model_registry, model_id)
+
+  cat("\n", model_id, " | predictors: ",
+      paste(predictors, collapse = ", "), "\n", sep = "")
+
+  model_summary <- vector("list", nrow(fold_registry))
+
+  for (ii in seq_len(nrow(fold_registry))) {
+    fold_id <- fold_registry$fold_id[ii]
+    held_out_wy <- fold_registry$held_out_wy[ii]
+
+    train_years <- membership[
+      fold_id == ..fold_id & role == "TRAIN", target_wy
+    ]
+    test_years <- membership[
+      fold_id == ..fold_id & role == "TEST", target_wy
+    ]
+
+    if (length(test_years) != 1L ||
+        !identical(as.integer(test_years), as.integer(held_out_wy))) {
+      stop("Invalid TEST membership at ", fold_id, ".")
+    }
+
+    train_dt <- dat[get(YEAR_COL) %in% train_years]
+    test_dt <- dat[get(YEAR_COL) == held_out_wy]
+
+    if (nrow(train_dt) != length(train_years) || nrow(test_dt) != 1L) {
+      stop("Invalid train/test data split at ", model_id, " / ", fold_id, ".")
+    }
+
+    model_seed <- as.integer(
+      fold_registry$fold_seed[ii] + m_idx * 10000000L
+    )
+
+    fit <- fit_rf_fold(
+      train_df = as.data.frame(train_dt),
+      test_df = as.data.frame(test_dt),
+      target_col = TARGET_COL,
+      predictors = predictors,
+      model_id = model_id,
+      fold_id = fold_id,
+      held_out_wy = held_out_wy,
+      fold_seed = model_seed,
+      n_trees = RF_N_TREES,
+      tuning_trees = RF_TUNING_TREES,
+      min_node_size = RF_MIN_NODE_SIZE
+    )
+
+    counter <- counter + 1L
+    members_list[[counter]] <- fit$members
+    summary_list[[counter]] <- fit$summary
+    importance_list[[counter]] <- fit$importance
+    tuning_list[[counter]] <- fit$tuning
+    diagnostics_list[[counter]] <- fit$diagnostics
+    model_summary[[ii]] <- fit$summary
+
+    if (ii %% 10L == 0L || ii == nrow(fold_registry)) {
+      cat("  completed ", ii, "/", nrow(fold_registry), " folds\n", sep = "")
+    }
+  }
+
+  saveRDS(
+    rbindlist(model_summary),
+    file.path(chk_dir, sprintf("05_RF_LOYO_%s_checkpoint.rds", model_id))
+  )
+}
+
+members <- rbindlist(members_list)
+summary_loyo <- rbindlist(summary_list)
+importance <- rbindlist(importance_list)
+tuning <- rbindlist(tuning_list)
+diagnostics <- rbindlist(diagnostics_list)
+
+setorder(members, model_id, held_out_wy, member_id)
+setorder(summary_loyo, model_id, held_out_wy)
+setorder(importance, model_id, held_out_wy, predictor)
+
+expected_cases <- length(MODEL_IDS) * N_ANALYSIS_YEARS
+
+member_bad <- members[, .N, by = .(model_id, held_out_wy)][N != RF_N_TREES]
+case_bad <- summary_loyo[, .N, by = .(model_id, held_out_wy)][N != 1L]
+
+qc <- data.table(
+  check = c(
+    "forecast_cases",
+    "500_RF_members_per_case",
+    "unique_summary_case",
+    "nonfinite_predictions",
+    "model_coverage",
+    "year_coverage"
+  ),
+  expected = c(
+    expected_cases, 0L, 0L, 0L,
+    length(MODEL_IDS), N_ANALYSIS_YEARS
+  ),
+  actual = c(
+    nrow(summary_loyo),
+    nrow(member_bad),
+    nrow(case_bad),
+    sum(!is.finite(members$prediction_maf)),
+    uniqueN(summary_loyo$model_id),
+    uniqueN(summary_loyo$held_out_wy)
+  )
+)
+qc[, pass := expected == actual]
+
+if (any(!qc$pass)) {
+  print(qc)
+  stop("RF LOYO failed hard QC.")
+}
+
+saveRDS(
+  members,
+  file.path(out_dir, "05_RF_LOYO_tree_predictions_500members.rds")
+)
+fwrite(
+  members,
+  file.path(out_dir, "05_RF_LOYO_tree_predictions_500members.csv.gz")
+)
+saveRDS(
+  summary_loyo,
+  file.path(out_dir, "05_RF_LOYO_forecast_summary.rds")
+)
+fwrite(
+  summary_loyo,
+  file.path(out_dir, "05_RF_LOYO_forecast_summary.csv")
+)
+
+saveRDS(
+  importance,
+  file.path(met_dir, "05_RF_LOYO_variable_importance_by_fold.rds")
+)
+fwrite(
+  importance,
+  file.path(met_dir, "05_RF_LOYO_variable_importance_by_fold.csv")
+)
+fwrite(
+  tuning,
+  file.path(met_dir, "05_RF_LOYO_mtry_tuning_grid.csv")
+)
+fwrite(
+  diagnostics,
+  file.path(met_dir, "05_RF_LOYO_fold_diagnostics.csv")
+)
+fwrite(qc, file.path(aud_dir, "05_RF_LOYO_hard_QC.csv"))
+
+settings <- data.table(
+  setting = c(
+    "analysis_period", "models", "predictor_rule",
+    "mtry_rule", "mtry_scope", "final_trees",
+    "tuning_trees", "min_node_size", "ensemble_member_definition"
+  ),
+  value = c(
+    paste0("WY", ANALYSIS_START, "-", ANALYSIS_END),
+    paste(MODEL_IDS, collapse = ";"),
+    "fixed a priori by M0-M5; no pruning",
+    "minimum OOB MSE over mtry=1:p",
+    "training fold only",
+    as.character(RF_N_TREES),
+    as.character(RF_TUNING_TREES),
+    as.character(RF_MIN_NODE_SIZE),
+    "one prediction from each tree in the final ranger forest"
+  )
+)
+fwrite(settings, file.path(aud_dir, "05_RF_LOYO_settings.csv"))
+writeLines(
+  capture.output(sessionInfo()),
+  file.path(aud_dir, "05_RF_LOYO_sessionInfo.txt")
+)
+
+cat("\nRF LOYO completed successfully.\n")

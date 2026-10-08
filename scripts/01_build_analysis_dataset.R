@@ -74,6 +74,57 @@ prism[, mo := as.integer(format(date, "%m"))]
 prism[, wyears := fifelse(mo >= 10L, year + 1L, year)]
 
 # ---------------------------------------------------------------------------
+# Monthly completeness QC for the canonical analysis period
+# ---------------------------------------------------------------------------
+
+flow_month_counts <- nat_flows[
+  wyears %in% ANALYSIS_YEARS & month %in% 4:7,
+  .N,
+  by = wyears
+]
+spring_month_counts <- prism[
+  wyears %in% ANALYSIS_YEARS & mo %in% 4:6,
+  .N,
+  by = wyears
+]
+fall_winter_month_counts <- prism[
+  wyears %in% ANALYSIS_YEARS &
+    mo %in% c(10L, 11L, 12L, 1L, 2L, 3L),
+  .N,
+  by = wyears
+]
+water_year_month_counts <- prism[
+  wyears %in% ANALYSIS_YEARS,
+  .N,
+  by = wyears
+]
+sept_month_counts <- prism[
+  wyears %in% ANALYSIS_YEARS & mo == 9L,
+  .N,
+  by = wyears
+]
+
+check_month_counts <- function(x, expected_n, label) {
+  missing_years <- setdiff(ANALYSIS_YEARS, x$wyears)
+  bad_years <- x[N != expected_n, wyears]
+
+  if (length(missing_years) || length(bad_years)) {
+    stop(
+      label, " monthly completeness failed. Missing years: ",
+      paste(missing_years, collapse = ", "),
+      "; years with unexpected month count: ",
+      paste(bad_years, collapse = ", ")
+    )
+  }
+}
+
+check_month_counts(flow_month_counts, 4L, "April-July flow")
+check_month_counts(spring_month_counts, 3L, "April-June PRISM")
+check_month_counts(fall_winter_month_counts, 6L, "October-March PRISM")
+check_month_counts(water_year_month_counts, 12L, "Water-year PRISM")
+check_month_counts(sept_month_counts, 1L, "September drought indices")
+
+# ---------------------------------------------------------------------------
 # April-July naturalized flow
 # ---------------------------------------------------------------------------
 
@@ -171,9 +222,12 @@ if (!any(keep)) {
   stop("No water-year columns could be parsed from the SWE workbook.")
 }
 
+selected_year_cols <- year_cols[keep]
 swe_obs <- data.table(
   wyears = year_vals[keep],
-  SWE_Ap1st_obs = as.numeric(unlist(apr1[, ..year_cols][, ..which(keep)])) * 25.4
+  SWE_Ap1st_obs = as.numeric(
+    unlist(apr1[, ..selected_year_cols], use.names = FALSE)
+  ) * 25.4
 )
 setorder(swe_obs, wyears)
 

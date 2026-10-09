@@ -85,23 +85,10 @@ assign_prism_cell_ids <- function(
     )
   }
 
-  attr(dt, "prism_reference_grid") <- ref
-  attr(dt, "prism_geometry_qc") <- geometry_qc
-  invisible(dt)
-}
-
-get_prism_reference_grid <- function(dt) {
-  ref <- attr(dt, "prism_reference_grid")
-  if (is.null(ref)) {
-    stop("No PRISM reference grid attached; run assign_prism_cell_ids() first.")
-  }
-  ref
-}
-
-get_prism_geometry_qc <- function(dt) {
-  qc <- attr(dt, "prism_geometry_qc")
-  if (is.null(qc)) {
-    stop("No PRISM geometry QC attached; run assign_prism_cell_ids() first.")
-  }
-  qc
+  # cell_id is added to dt by reference. Return the reference geometry and QC
+  # explicitly; do not rely on custom attributes surviving function scope.
+  invisible(list(
+    reference_grid = ref,
+    geometry_qc = geometry_qc
+  ))
 }

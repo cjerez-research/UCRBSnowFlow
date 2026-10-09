@@ -41,28 +41,23 @@ required <- c("lon", "lat", "date", "ppt", "tmin", "tmax")
 missing <- setdiff(required, names(x))
 if (length(missing)) stop("Grid missing: ", paste(missing, collapse = ", "))
 
-domains <- fread(
-  PRISM_SPATIAL_DOMAIN_FILE,
-  colClasses = c(cell_key = "character")
-)
-if (!all(c("cell_key", "cell_id", "lon", "lat") %in% names(domains))) {
+domains <- fread(PRISM_SPATIAL_DOMAIN_FILE)
+if (!all(c("cell_id", "lon", "lat") %in% names(domains))) {
   stop("Spatial-domain table is malformed.")
 }
 
-x <- canonicalize_prism_coords(x)
-assert_canonical_grid(x)
+assign_prism_cell_ids(x)
 
 x[
   domains,
-  on = "cell_key",
+  on = "cell_id",
   `:=`(
-    cell_id = i.cell_id,
     cell_lon = i.lon,
     cell_lat = i.lat
   )
 ]
-if (anyNA(x$cell_id)) {
-  stop("Some PRISM grid rows could not be assigned a canonical cell_id.")
+if (anyNA(x$cell_lat)) {
+  stop("Some PRISM grid rows could not be matched to the spatial-domain table.")
 }
 
 if ("pet_thorn" %in% names(x)) {

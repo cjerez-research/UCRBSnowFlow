@@ -54,7 +54,7 @@ if (nrow(members) != expected_rows) {
 }
 
 swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_thr <- median(dat$Flow_spg)
+flow_thr <- sps_flow_threshold(as.data.frame(dat))
 
 year_class <- dat[, .(
   held_out_wy = wyears,

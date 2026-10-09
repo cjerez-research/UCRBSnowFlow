@@ -127,7 +127,12 @@ and 1.0e-10 degrees in latitude. The two sets are identical after rounding to
 PRISM grid. These are treated as floating-point representation differences,
 not a physical grid change.
 
-Canonical grid-cell identity therefore uses a character key formed from
-lon/lat formatted to 8 decimal places. The original numeric coordinates are
-retained for spatial operations and diagnostics. The formatted character key
-is used for stable joins and cell IDs, including after CSV round-trips.
+Canonical grid-cell identity is therefore not based on exact or rounded
+floating-point coordinate joins. Each month is sorted deterministically by
+latitude and longitude and assigned cell IDs 1..18,169. Every month's ranked
+coordinates are then checked against the January 1920 reference grid with a
+1e-7-degree tolerance. The observed coordinate differences (~1e-10 degrees)
+are far below that tolerance and many orders of magnitude smaller than the
+approximately 4-km PRISM spacing. This rank-and-validate approach is stable
+across the two numeric encodings and also fails loudly if a month ever contains
+a genuinely shifted, duplicated, or missing grid cell.

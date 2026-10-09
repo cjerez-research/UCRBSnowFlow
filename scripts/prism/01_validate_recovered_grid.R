@@ -40,8 +40,8 @@ date_counts <- x[, .N, by = date][order(date)]
 
 # Assign stable cell IDs by within-month spatial rank and validate every
 # monthly geometry against the January 1920 reference grid.
-assign_prism_cell_ids(x)
-geometry_qc <- get_prism_geometry_qc(x)
+grid_info <- assign_prism_cell_ids(x)
+geometry_qc <- grid_info$geometry_qc
 cell_counts <- x[, .N, by = cell_id]
 
 core_na <- data.table(

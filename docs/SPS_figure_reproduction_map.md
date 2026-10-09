@@ -9,7 +9,7 @@ preserved unless a reviewer-requested change requires otherwise.
 
 | Manuscript figure | Approved SPS figure | Primary SPS source | Canonical input | New UCRBSnowFlow script | Required changes |
 |---|---|---|---|---|---|
-| Figure 1 | `TimeSeries_Par_Wet&Dry_Boxplots_1950_2025.png` | `3-TimeSeries.r` / `3-TimeSeries_with_boxplots.r` | `SPS_ForecastData_1950_2026.rds` | `scripts/figures/01_figure1_snow_flow_classes.R` | Extend to WY2026; recompute SWE/flow medians and four class counts; preserve orange/blue/grey palette and five-panel layout. |
+| Figure 1 | `TimeSeries_Par_Wet&Dry_Boxplots_1950_2025.png` | `3-TimeSeries.r` / `3-TimeSeries_with_boxplots.r` | `SPS_ForecastData_1950_2026.rds` | `scripts/figures/01_figure1_snow_flow_classes.R` | Extend to WY2026; retain the team-approved 390-mm SWE split anchored to the observed SNOTEL/NRCS median; recompute the flow median and class counts; preserve orange/blue/grey palette and five-panel layout. |
 | Figure 2 | `VariableImportance_by_SnowFlowGroup.png` | `7-VarImp.r`, journal-update block | RF/GBM LOYO importance by fold + canonical year classes | `scripts/figures/02_figure2_variable_importance_by_year_type.R` | Preserve four facets and M0-M3 colors. Importance remains a LOYO omission-stability diagnostic, not class-specific attribution. Current ranger permutation importance is floored at zero before within-fold 0-100 normalization; GBM relative influence is already non-negative. |
 | Figure 3 | `Skill_Heatmaps_1950_2025_GBM + RF.png` | `8-Skills.r`, “Skill heatmap + RMSE improvement heatmap relative to M0” block | Final `08_verification` outputs + canonical classes | `scripts/figures/03_figure3_skill_heatmaps.R` | Preserve two heatmaps and metric order. Use final strict-LOYO CRPSS/RPSS and canonical WY1950-2026 deterministic metrics; recompute subgroup RMSE improvement with all canonical cases. |
 | Figure 4 | `Fcst+Scatter_GBMRF_LOOCV_M0&M21950_2025.png` | `9-Fcst_Time-series.r`, “Time series + scatter for M0 and M2” | Final 1000-member RF+GBM ensemble | `scripts/figures/04_figure4_hindcast_M0_M2.R` | Preserve M0-vs-M2 rows, annual ensemble boxplots, yellow observations, scatter panels and 1:1 line. Extend through WY2026 and use updated flow median. |
@@ -31,7 +31,11 @@ preserved unless a reviewer-requested change requires otherwise.
 ## Reviewer-requested additions
 
 These should be added as new Supplementary figures/tables rather than replacing
-the approved main-text graphics:
+the approved main-text graphics.
+
+The primary snow-flow classification uses a fixed April 1 SWE threshold of
+390 mm, anchored to the observed SNOTEL/NRCS SWE median. The reconstructed SWE
+series supplies annual predictor values but does not redefine this threshold.
 
 1. Threshold sensitivity: median vs mean vs 60/40 definitions; class counts,
    overlap/Jaccard, and continuous-residual contrasts.

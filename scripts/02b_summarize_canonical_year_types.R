@@ -1,7 +1,9 @@
 # DATA 02b =====================================================================
 # SUMMARIZE CANONICAL WY1950-2026 SNOW-FLOW YEAR TYPES
 #
-# Uses the final canonical analysis input and the manuscript median-split rule.
+# Uses the final canonical analysis input and the team-approved classification rule:
+#   SWE split = 390 mm, anchored to the observed SNOTEL/NRCS April 1 SWE median;
+#   flow split = median April-July flow over the configured analysis period.
 # This script is descriptive only; it does not alter the analysis dataset.
 # =============================================================================
 
@@ -27,7 +29,7 @@ if (!identical(as.integer(x[[YEAR_COL]]), as.integer(ANALYSIS_YEARS))) {
   stop("Canonical analysis years do not match configured WY1950-2026.")
 }
 
-swe_median <- median(x$SWE_Ap1st)
+swe_threshold <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_median <- median(x$Flow_spg)
 
 classes <- x[, .(
@@ -38,20 +40,20 @@ classes <- x[, .(
 )]
 
 classes[, class := fifelse(
-  SWE_Ap1st >= swe_median & Flow_spg < flow_median,
+  SWE_Ap1st >= swe_threshold & Flow_spg < flow_median,
   "Paradox Dry",
   fifelse(
-    SWE_Ap1st < swe_median & Flow_spg >= flow_median,
+    SWE_Ap1st < swe_threshold & Flow_spg >= flow_median,
     "Paradox Wet",
     fifelse(
-      SWE_Ap1st >= swe_median & Flow_spg >= flow_median,
+      SWE_Ap1st >= swe_threshold & Flow_spg >= flow_median,
       "High SWE-High flow",
       "Low SWE-Low flow"
     )
   )
 )]
 
-classes[, SWE_minus_median_mm := SWE_Ap1st - swe_median]
+classes[, SWE_minus_median_mm := SWE_Ap1st - swe_threshold]
 classes[, Flow_minus_median_maf := Flow_spg - flow_median]
 
 counts <- classes[, .(n_years = .N), by = class][order(class)]
@@ -72,7 +74,7 @@ summary <- data.table(
     ANALYSIS_START,
     ANALYSIS_END,
     nrow(classes),
-    swe_median,
+    swe_threshold,
     flow_median,
     classes[class == "Paradox Dry", .N],
     classes[class == "Paradox Wet", .N],
@@ -85,6 +87,13 @@ out_dir <- file.path(audit_dir, "02b_canonical_year_types")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 fwrite(summary, file.path(out_dir, "02b_canonical_year_type_summary.csv"))
+fwrite(
+  data.table(
+    setting = c("SWE_classification_threshold_source"),
+    value = c(SWE_CLASSIFICATION_THRESHOLD_SOURCE)
+  ),
+  file.path(out_dir, "02b_canonical_year_type_settings.csv")
+)
 fwrite(counts, file.path(out_dir, "02b_canonical_year_type_counts.csv"))
 fwrite(classes, file.path(out_dir, "02b_canonical_year_types.csv"))
 

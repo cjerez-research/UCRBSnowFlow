@@ -49,7 +49,7 @@ dat <- as.data.table(readRDS(analysis_input_file))
 dat <- dat[get(YEAR_COL) %in% ANALYSIS_YEARS]
 setorderv(dat, YEAR_COL)
 
-swe_thr <- median(dat$SWE_Ap1st)
+swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_thr <- median(dat$Flow_spg)
 
 year_class <- as_tibble(dat) %>%

@@ -16,6 +16,7 @@ if (!file.exists("scripts/00_setup.R")) {
 }
 source("scripts/00_setup.R")
 source("scripts/prism/00_prism_config.R")
+source("R/prism_grid_utils.R")
 
 if (!file.exists(PRISM_RECOVERED_GRID_FILE)) {
   stop(
@@ -36,7 +37,13 @@ if (!inherits(x$date, "Date")) x[, date := as.Date(date)]
 if (anyNA(x$date)) stop("Unparseable dates in recovered PRISM grid.")
 
 date_counts <- x[, .N, by = date][order(date)]
-cell_counts <- x[, .N, by = .(lon, lat)]
+
+# The recovered archive contains two floating-point coordinate encodings that
+# differ by only ~1e-10 degrees. Use canonical rounded coordinate keys for
+# grid-cell identity rather than exact binary double equality.
+x <- canonicalize_prism_coords(x)
+assert_canonical_grid(x)
+cell_counts <- x[, .N, by = .(lon_key, lat_key)]
 
 core_na <- data.table(
   variable = c("ppt", "tmin", "tmax"),
@@ -61,18 +68,20 @@ qc <- data.table(
     "expected_date_vector",
     "constant_cells_per_month",
     "expected_full_grid_cells",
+    "canonical_unique_grid_cells",
     "each_cell_has_all_months",
     "finite_core_climate"
   ),
   expected = c(
     PRISM_EXPECTED_MONTHS, 1L, 1L,
-    PRISM_EXPECTED_FULL_GRID_CELLS, 1L, 0L
+    PRISM_EXPECTED_FULL_GRID_CELLS, PRISM_EXPECTED_FULL_GRID_CELLS, 1L, 0L
   ),
   actual = c(
     uniqueN(x$date),
     as.integer(identical(sort(unique(x$date)), PRISM_EXPECTED_DATES)),
     as.integer(uniqueN(date_counts$N) == 1L),
     if (nrow(date_counts)) date_counts$N[1] else NA_integer_,
+    uniqueN(x, by = c("lon_key", "lat_key")),
     as.integer(all(cell_counts$N == PRISM_EXPECTED_MONTHS)),
     sum(core_na$n_nonfinite)
   )

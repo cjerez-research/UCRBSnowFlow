@@ -149,7 +149,7 @@ p_a <- ggplot(
 # -----------------------------------------------------------------------------
 
 swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_thr <- median(dat$Flow_spg)
+flow_thr <- sps_flow_threshold(as.data.frame(dat))
 
 year_type <- dat[, .(
   held_out_wy = wyears,

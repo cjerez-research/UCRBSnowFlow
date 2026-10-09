@@ -25,9 +25,10 @@ build_model_registry <- function() {
 }
 
 predictors_for_model <- function(registry, model_id) {
-  x <- registry[model_id == ..model_id]
+  requested_model_id <- as.character(model_id)[1]
+  x <- registry[registry[["model_id"]] == requested_model_id]
   if (nrow(x) != 1L) {
-    stop("Expected exactly one registry row for ", model_id, ".")
+    stop("Expected exactly one registry row for ", requested_model_id, ".")
   }
   strsplit(x$predictor_string, ";", fixed = TRUE)[[1]]
 }

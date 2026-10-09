@@ -54,7 +54,12 @@ membership <- as.data.table(readRDS(membership_file))
 out_dir <- file.path(forecast_dir, "05_RF_LOYO")
 met_dir <- file.path(metric_dir, "05_RF_LOYO")
 aud_dir <- file.path(audit_dir, "05_RF_LOYO")
-chk_dir <- file.path(model_dir, "05_RF_LOYO", "checkpoints")
+analysis_md5 <- unname(tools::md5sum(analysis_input_file))
+run_signature <- substr(analysis_md5, 1L, 12L)
+chk_dir <- file.path(
+  model_dir, "05_RF_LOYO", "checkpoints",
+  paste0("WY", ANALYSIS_START, "_", ANALYSIS_END, "_", run_signature)
+)
 for (dd in c(out_dir, met_dir, aud_dir, chk_dir)) {
   dir.create(dd, recursive = TRUE, showWarnings = FALSE)
 }
@@ -102,19 +107,35 @@ for (m_idx in seq_len(nrow(model_registry))) {
       fold_registry$fold_seed[ii] + m_idx * 10000000L
     )
 
-    fit <- fit_rf_fold(
-      train_df = as.data.frame(train_dt),
-      test_df = as.data.frame(test_dt),
-      target_col = TARGET_COL,
-      predictors = predictors,
-      model_id = model_id,
-      fold_id = fold_id,
-      held_out_wy = held_out_wy,
-      fold_seed = model_seed,
-      n_trees = RF_N_TREES,
-      tuning_trees = RF_TUNING_TREES,
-      min_node_size = RF_MIN_NODE_SIZE
+    fold_checkpoint <- file.path(
+      chk_dir,
+      sprintf("%s_%s.rds", model_id, fold_id)
     )
+
+    if (file.exists(fold_checkpoint)) {
+      fit <- readRDS(fold_checkpoint)
+      if (!identical(fit$summary$model_id, model_id) ||
+          !identical(fit$summary$fold_id, fold_id) ||
+          !identical(as.integer(fit$summary$held_out_wy), as.integer(held_out_wy))) {
+        stop("Stale or invalid RF checkpoint: ", fold_checkpoint)
+      }
+      cat("  resume ", model_id, " / ", fold_id, "\n", sep = "")
+    } else {
+      fit <- fit_rf_fold(
+        train_df = as.data.frame(train_dt),
+        test_df = as.data.frame(test_dt),
+        target_col = TARGET_COL,
+        predictors = predictors,
+        model_id = model_id,
+        fold_id = fold_id,
+        held_out_wy = held_out_wy,
+        fold_seed = model_seed,
+        n_trees = RF_N_TREES,
+        tuning_trees = RF_TUNING_TREES,
+        min_node_size = RF_MIN_NODE_SIZE
+      )
+      saveRDS(fit, fold_checkpoint)
+    }
 
     counter <- counter + 1L
     members_list[[counter]] <- fit$members
@@ -218,7 +239,8 @@ settings <- data.table(
   setting = c(
     "analysis_period", "models", "predictor_rule",
     "mtry_rule", "mtry_scope", "final_trees",
-    "tuning_trees", "min_node_size", "ensemble_member_definition"
+    "tuning_trees", "min_node_size", "ensemble_member_definition",
+    "analysis_input_md5", "checkpoint_run_signature"
   ),
   value = c(
     paste0("WY", ANALYSIS_START, "-", ANALYSIS_END),
@@ -229,7 +251,9 @@ settings <- data.table(
     as.character(RF_N_TREES),
     as.character(RF_TUNING_TREES),
     as.character(RF_MIN_NODE_SIZE),
-    "one prediction from each tree in the final ranger forest"
+    "one prediction from each tree in the final ranger forest",
+    analysis_md5,
+    run_signature
   )
 )
 fwrite(settings, file.path(aud_dir, "05_RF_LOYO_settings.csv"))

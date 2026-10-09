@@ -29,6 +29,16 @@ if (!all(c("lon", "lat") %in% names(x))) {
 }
 
 cells <- unique(x[, .(lon, lat)])
+
+if (nrow(cells) != PRISM_EXPECTED_FULL_GRID_CELLS) {
+  stop(
+    "Found ", nrow(cells), " exact lon/lat pairs across the full record, but ",
+    PRISM_EXPECTED_FULL_GRID_CELLS, " cells occur in each month. ",
+    "Do not build the spatial-domain table until coordinate regimes are reconciled. ",
+    "Run scripts/prism/00b_diagnose_grid_geometry.R."
+  )
+}
+
 setorder(cells, lat, lon)
 cells[, cell_id := .I]
 

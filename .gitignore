@@ -10,3 +10,6 @@ renv/staging/
 *.log
 
 # Data and scientific outputs are intentionally versioned in this repository.
+
+# Large reproducible/downloaded intermediates are not versioned.
+cache/

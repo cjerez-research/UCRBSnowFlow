@@ -1,18 +1,21 @@
 # PRISM 07 =====================================================================
-# EXTRACT AND APPEND OCT-2025 THROUGH JUN-2026 PRISM EXTENSION
+# REPLACE 2025 WITH CURRENT STABLE PRISM AND EXTEND THROUGH JUN-2026
 #
-# Prerequisite:
-#   Download the overlap + extension months with script 90:
+# Rationale:
+#   The recovered archive ends in Oct-2025, when much of calendar year 2025
+#   was still inside PRISM's rolling monthly revision window. Current official
+#   PRISM is therefore used for all months from Jan-2025 onward.
 #
-#   UCRBSNOWFLOW_PRISM_DOWNLOAD_START=2025-10-01 \
+# Stable overlap:
+#   Dec-2024 is downloaded again and must agree with the recovered archive
+#   before the splice is accepted.
+#
+# Required download:
+#   UCRBSNOWFLOW_PRISM_DOWNLOAD_START=2024-12-01 \
 #   UCRBSNOWFLOW_PRISM_DOWNLOAD_END=2026-06-01 \
 #   Rscript scripts/prism/90_download_prism_monthly.R
 #
-# October 2025 is intentionally re-extracted as an overlap month. Its geometry
-# and climate values are compared against the recovered legacy grid before the
-# new Nov-2025 through Jun-2026 months are appended.
-#
-# This script DOES NOT change ANALYSIS_END or the active PRISM_END_DATE.
+# This script does NOT activate ANALYSIS_END=2026 or PRISM_END_DATE=2026-06.
 # =============================================================================
 
 rm(list = ls())
@@ -46,6 +49,7 @@ extract_month <- function(var, date) {
   date <- as.Date(date, origin = "1970-01-01")
   y  <- format(date, "%Y")
   ym <- format(date, "%Y%m")
+
   zip_file <- file.path(
     PRISM_RAW_DIR, var, y,
     sprintf("prism_%s_us_25m_%s.zip", var, ym)
@@ -54,7 +58,7 @@ extract_month <- function(var, date) {
   if (!file.exists(zip_file)) {
     stop(
       "Missing PRISM archive: ", zip_file,
-      "\nRun scripts/prism/90_download_prism_monthly.R for 2025-10 through 2026-06 first."
+      "\nDownload Dec-2024 through Jun-2026 with script 90 first."
     )
   }
 
@@ -103,11 +107,13 @@ extract_month <- function(var, date) {
 
   setnames(df, c("lon", "lat", "value"))
   df[value == -9999, value := NA_real_]
+
   if (any(!is.finite(df$value))) {
     stop("Non-finite extracted values for ", var, " ", ym, ".")
   }
 
   setorder(df, lat, lon)
+
   if (nrow(df) != PRISM_EXPECTED_FULL_GRID_CELLS) {
     stop(
       var, " ", ym, " has ", nrow(df), " UCRB cells; expected ",
@@ -121,7 +127,7 @@ extract_month <- function(var, date) {
   df
 }
 
-cat("\nExtracting PRISM overlap + WY2026 extension months...\n")
+cat("\nExtracting current official PRISM Dec-2024 through Jun-2026...\n")
 
 monthly <- lapply(seq_along(dates), function(i) {
   d <- dates[i]
@@ -129,6 +135,7 @@ monthly <- lapply(seq_along(dates), function(i) {
   names(pieces) <- vars
 
   ref <- pieces[["ppt"]][, .(cell_id, lon, lat)]
+
   geom_qc <- rbindlist(lapply(c("tmin", "tmax"), function(v) {
     z <- pieces[[v]]
     data.table(
@@ -154,80 +161,135 @@ monthly <- lapply(seq_along(dates), function(i) {
   out
 })
 
-extension_all <- rbindlist(monthly, use.names = TRUE)
-within_geom <- rbindlist(lapply(monthly, attr, which = "within_month_geometry_qc"))
-
-# ---------------------------------------------------------------------------
-# October 2025 overlap validation against the recovered grid
-# ---------------------------------------------------------------------------
+current <- rbindlist(monthly, use.names = TRUE)
+within_geom <- rbindlist(
+  lapply(monthly, attr, which = "within_month_geometry_qc")
+)
 
 legacy <- as.data.table(readRDS(PRISM_RECOVERED_GRID_FILE))
 if (!inherits(legacy$date, "Date")) legacy[, date := as.Date(date)]
 
-old_oct <- legacy[
-  date == PRISM_EXTENSION_OVERLAP_DATE,
-  .(lon, lat, ppt, tmin, tmax)
-]
-new_oct <- extension_all[
-  date == PRISM_EXTENSION_OVERLAP_DATE,
-  .(lon, lat, ppt, tmin, tmax)
-]
+# ---------------------------------------------------------------------------
+# Stable overlap: Dec-2024
+# ---------------------------------------------------------------------------
 
-setorder(old_oct, lat, lon)
-setorder(new_oct, lat, lon)
+compare_one_month <- function(date, strict = FALSE) {
+  old <- legacy[
+    date == as.Date(date),
+    .(lon, lat, ppt, tmin, tmax)
+  ]
+  new <- current[
+    date == as.Date(date),
+    .(lon, lat, ppt, tmin, tmax)
+  ]
 
-if (nrow(old_oct) != PRISM_EXPECTED_FULL_GRID_CELLS ||
-    nrow(new_oct) != PRISM_EXPECTED_FULL_GRID_CELLS) {
-  stop("October 2025 overlap does not contain the expected UCRB cell count.")
+  setorder(old, lat, lon)
+  setorder(new, lat, lon)
+
+  if (nrow(old) != PRISM_EXPECTED_FULL_GRID_CELLS ||
+      nrow(new) != PRISM_EXPECTED_FULL_GRID_CELLS) {
+    stop("Overlap month does not contain expected cells: ", as.character(date))
+  }
+
+  vars0 <- c("ppt", "tmin", "tmax")
+  ans <- rbindlist(lapply(vars0, function(v) {
+    a <- old[[v]]
+    b <- new[[v]]
+    data.table(
+      date = as.Date(date),
+      variable = v,
+      old_mean = mean(a),
+      new_mean = mean(b),
+      mean_difference = mean(b - a),
+      median_abs_difference = median(abs(b - a)),
+      rmse_difference = sqrt(mean((b - a)^2)),
+      max_abs_difference = max(abs(b - a)),
+      spatial_correlation = cor(a, b)
+    )
+  }))
+
+  geom <- data.table(
+    date = as.Date(date),
+    variable = c("lon", "lat"),
+    max_abs_difference = c(
+      max(abs(new$lon - old$lon)),
+      max(abs(new$lat - old$lat))
+    ),
+    tolerance = PRISM_GRID_TOLERANCE_DEG
+  )
+  geom[, pass := max_abs_difference <= tolerance]
+
+  if (strict) {
+    value_qc <- ans[
+      ,
+      .(
+        variable,
+        max_abs_difference,
+        tolerance = PRISM_EXTENSION_VALUE_TOLERANCE,
+        pass = max_abs_difference <= PRISM_EXTENSION_VALUE_TOLERANCE
+      )
+    ]
+    return(list(summary = ans, hard_qc = rbindlist(list(geom, value_qc), fill = TRUE)))
+  }
+
+  list(summary = ans, hard_qc = geom)
 }
 
-overlap_qc <- data.table(
-  variable = c("lon", "lat", "ppt", "tmin", "tmax"),
-  max_abs_difference = c(
-    max(abs(new_oct$lon  - old_oct$lon)),
-    max(abs(new_oct$lat  - old_oct$lat)),
-    max(abs(new_oct$ppt  - old_oct$ppt)),
-    max(abs(new_oct$tmin - old_oct$tmin)),
-    max(abs(new_oct$tmax - old_oct$tmax))
-  ),
-  tolerance = c(
-    PRISM_GRID_TOLERANCE_DEG,
-    PRISM_GRID_TOLERANCE_DEG,
-    rep(PRISM_EXTENSION_VALUE_TOLERANCE, 3)
-  )
-)
-overlap_qc[, pass := max_abs_difference <= tolerance]
+stable <- compare_one_month(PRISM_EXTENSION_OVERLAP_DATE, strict = TRUE)
+
+cat("\nStable Dec-2024 overlap QC:\n")
+print(stable$hard_qc)
 
 fwrite(
-  within_geom,
-  file.path(PRISM_AUDIT_DIR, "07_extension_within_month_geometry_QC.csv")
+  stable$hard_qc,
+  file.path(PRISM_AUDIT_DIR, "07_Dec2024_stable_overlap_QC.csv")
 )
 fwrite(
-  overlap_qc,
-  file.path(PRISM_AUDIT_DIR, "07_Oct2025_overlap_QC.csv")
+  stable$summary,
+  file.path(PRISM_AUDIT_DIR, "07_Dec2024_stable_overlap_summary.csv")
 )
 
-cat("\nOctober 2025 overlap QC:\n")
-print(overlap_qc)
-
-if (any(!overlap_qc$pass)) {
+if (any(!stable$hard_qc$pass)) {
   stop(
-    "October 2025 overlap differs from the recovered grid. ",
-    "Do not append the extension until the source/product mismatch is resolved."
+    "Stable Dec-2024 overlap differs from the recovered grid. ",
+    "Do not splice the current PRISM archive until the source mismatch is resolved."
   )
 }
 
 # ---------------------------------------------------------------------------
-# Append Nov-2025 through Jun-2026 and validate the complete grid
+# Audit revisions in Jan-Oct 2025.
+# Differences are expected because these months were recent when the recovered
+# archive was created. They are recorded, not treated as failures.
 # ---------------------------------------------------------------------------
 
-extension_new <- extension_all[date >= PRISM_EXTENSION_START_DATE]
+revision_dates <- seq(
+  PRISM_EXTENSION_REPLACE_START_DATE,
+  min(PRISM_END_DATE, as.Date("2025-10-01")),
+  by = "month"
+)
 
-# The recovered object may contain PET/water-balance columns. Preserve them for
-# audit; the extension months intentionally leave those fields NA because PET
-# and drought indices are recomputed from climate by script 03.
+revision_diag <- rbindlist(lapply(revision_dates, function(d) {
+  compare_one_month(d, strict = FALSE)$summary
+}))
+fwrite(
+  revision_diag,
+  file.path(PRISM_AUDIT_DIR, "07_2025_revision_diagnostics.csv")
+)
+
+cat("\nRecovered-vs-current 2025 revision diagnostics:\n")
+print(revision_diag)
+
+# ---------------------------------------------------------------------------
+# Splice: recovered through Dec-2024, current official PRISM Jan-2025 onward.
+# ---------------------------------------------------------------------------
+
+current_new <- current[date >= PRISM_EXTENSION_REPLACE_START_DATE]
+
 combined <- rbindlist(
-  list(legacy, extension_new[, .(lon, lat, date, ppt, tmin, tmax, tmean)]),
+  list(
+    legacy[date < PRISM_EXTENSION_REPLACE_START_DATE],
+    current_new[, .(lon, lat, date, ppt, tmin, tmax, tmean)]
+  ),
   use.names = TRUE,
   fill = TRUE
 )
@@ -235,6 +297,7 @@ combined <- rbindlist(
 setorder(combined, date, lat, lon)
 
 extended_dates <- seq(PRISM_START_DATE, PRISM_EXTENSION_END_DATE, by = "month")
+
 grid_info <- assign_prism_cell_ids(
   combined,
   expected_n = PRISM_EXPECTED_FULL_GRID_CELLS,
@@ -254,7 +317,7 @@ hard_qc <- data.table(
     "each_cell_has_all_months",
     "all_monthly_geometries_within_tolerance",
     "finite_core_climate",
-    "extension_first_month",
+    "current_replacement_first_month",
     "extension_last_month"
   ),
   expected = c(
@@ -265,7 +328,7 @@ hard_qc <- data.table(
     1L,
     1L,
     0L,
-    as.integer(PRISM_EXTENSION_START_DATE),
+    as.integer(PRISM_EXTENSION_REPLACE_START_DATE),
     as.integer(PRISM_EXTENSION_END_DATE)
   ),
   actual = c(
@@ -276,12 +339,16 @@ hard_qc <- data.table(
     as.integer(all(combined[, .N, by = cell_id]$N == length(extended_dates))),
     as.integer(all(geometry_qc$pass)),
     sum(!is.finite(as.matrix(combined[, ..core_vars]))),
-    as.integer(min(extension_new$date)),
-    as.integer(max(extension_new$date))
+    as.integer(min(current_new$date)),
+    as.integer(max(current_new$date))
   )
 )
 hard_qc[, pass := expected == actual]
 
+fwrite(
+  within_geom,
+  file.path(PRISM_AUDIT_DIR, "07_current_archive_within_month_geometry_QC.csv")
+)
 fwrite(
   hard_qc,
   file.path(PRISM_AUDIT_DIR, "07_extended_grid_hard_QC.csv")
@@ -296,10 +363,11 @@ if (any(!hard_qc$pass)) {
   stop("Extended 1920-2026 PRISM grid failed hard QC.")
 }
 
-saveRDS(extension_all, PRISM_EXTENSION_GRID_FILE)
+saveRDS(current, PRISM_EXTENSION_GRID_FILE)
 saveRDS(combined, PRISM_EXTENDED_GRID_FILE)
 
 cat("\nExtended PRISM grid written to:\n  ",
     PRISM_EXTENDED_GRID_FILE, "\n", sep = "")
+cat("Splice: recovered through 2024-12; current official PRISM from 2025-01.\n")
 cat("Months: ", min(combined$date), " through ", max(combined$date), "\n", sep = "")
 cat("Rows: ", nrow(combined), "\n", sep = "")

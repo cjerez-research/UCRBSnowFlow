@@ -173,13 +173,17 @@ if (!inherits(legacy$date, "Date")) legacy[, date := as.Date(date)]
 # Stable overlap: Dec-2024
 # ---------------------------------------------------------------------------
 
-compare_one_month <- function(date, strict = FALSE) {
+compare_one_month <- function(target_date, strict = FALSE) {
+  # Avoid data.table name masking: using an argument called 'date' inside
+  # DT[date == date] resolves both symbols to the column and selects all rows.
+  target_date <- as.Date(target_date, origin = "1970-01-01")
+
   old <- legacy[
-    date == as.Date(date),
+    date == target_date,
     .(lon, lat, ppt, tmin, tmax)
   ]
   new <- current[
-    date == as.Date(date),
+    date == target_date,
     .(lon, lat, ppt, tmin, tmax)
   ]
 
@@ -188,7 +192,11 @@ compare_one_month <- function(date, strict = FALSE) {
 
   if (nrow(old) != PRISM_EXPECTED_FULL_GRID_CELLS ||
       nrow(new) != PRISM_EXPECTED_FULL_GRID_CELLS) {
-    stop("Overlap month does not contain expected cells: ", as.character(date))
+    stop(
+      "Overlap month ", as.character(target_date),
+      " has old/new cell counts ", nrow(old), "/", nrow(new),
+      "; expected ", PRISM_EXPECTED_FULL_GRID_CELLS, " each."
+    )
   }
 
   vars0 <- c("ppt", "tmin", "tmax")
@@ -196,7 +204,7 @@ compare_one_month <- function(date, strict = FALSE) {
     a <- old[[v]]
     b <- new[[v]]
     data.table(
-      date = as.Date(date),
+      date = target_date,
       variable = v,
       old_mean = mean(a),
       new_mean = mean(b),
@@ -209,7 +217,7 @@ compare_one_month <- function(date, strict = FALSE) {
   }))
 
   geom <- data.table(
-    date = as.Date(date),
+    date = target_date,
     variable = c("lon", "lat"),
     max_abs_difference = c(
       max(abs(new$lon - old$lon)),

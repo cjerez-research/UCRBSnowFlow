@@ -53,7 +53,7 @@ classes[, class := fifelse(
   )
 )]
 
-classes[, SWE_minus_median_mm := SWE_Ap1st - swe_threshold]
+classes[, SWE_minus_threshold_mm := SWE_Ap1st - swe_threshold]
 classes[, Flow_minus_median_maf := Flow_spg - flow_median]
 
 counts <- classes[, .(n_years = .N), by = class][order(class)]
@@ -63,7 +63,7 @@ summary <- data.table(
     "analysis_start_wy",
     "analysis_end_wy",
     "n_years",
-    "SWE_median_mm",
+    "SWE_classification_threshold_mm",
     "Flow_median_MAF",
     "Paradox_Dry_n",
     "Paradox_Wet_n",

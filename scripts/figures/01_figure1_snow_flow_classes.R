@@ -380,7 +380,7 @@ fwrite(
 )
 
 cat("\nFigure 1 reproduced successfully.\n")
-cat("SWE median: ", sprintf("%.3f", swe_thr), " mm\n", sep = "")
+cat("SWE classification threshold (observed SNOTEL/NRCS median): ", sprintf("%.3f", swe_thr), " mm\n", sep = "")
 cat("Flow median: ", sprintf("%.6f", flow_thr), " MAF\n", sep = "")
 print(class_counts)
 cat("Figure:\n  ", figure_file, "\n", sep = "")

@@ -36,8 +36,8 @@ high <- terra::rast(PRISM_HEADWATER_MASK_FILE)
 xy <- as.matrix(cells[, .(lon, lat)])
 z <- terra::extract(high, xy)
 
-if (ncol(z) < 2L) stop("Could not extract values from headwater mask.")
-mask_value <- z[[2L]]
+if (ncol(z) < 1L) stop("Could not extract values from headwater mask.")
+mask_value <- z[[ncol(z)]]
 
 cells[, headwater6500 := is.finite(mask_value)]
 cells[, elevation_mask_value := as.numeric(mask_value)]

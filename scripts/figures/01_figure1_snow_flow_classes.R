@@ -9,7 +9,7 @@
 # Changes are intentionally limited to:
 #   * canonical WY1950-2026 input;
 #   * fixed 390-mm SWE threshold from the observed SNOTEL/NRCS median;
-#   * April-July flow threshold = median of validated WY1950-2020 reference;
+#   * April-July flow threshold = median of finalized WY1950-2019 reference;
 #   * updated snow-flow class membership and sample sizes.
 # =============================================================================
 
@@ -75,9 +75,9 @@ plot_dt <- as_tibble(dat) %>%
     snow_flow_group = factor(
       snow_flow_group,
       levels = c(
-        "High SWE–High flow",
+        "High SWE-High flow",
         "Paradox Dry",
-        "Low SWE–Low flow",
+        "Low SWE-Low flow",
         "Paradox Wet"
       )
     )
@@ -103,8 +103,8 @@ x_breaks <- seq(ANALYSIS_START, last_decade, by = 10)
 label_x <- max(ANALYSIS_START + 5, ANALYSIS_END - 24)
 label_y <- 0.95 * max(plot_dt$Flow_spg)
 
-flow_label <- sprintf("Apr–Jul flow median ≈ %.1f MAF", flow_thr)
-swe_label <- sprintf("Apr 1st SWE median = %.0f mm w.e.", swe_thr)
+flow_label <- sprintf("April-July flow threshold ≈ %.1f MAF", flow_thr)
+swe_label <- sprintf("April 1 SWE threshold = %.0f mm w.e.", swe_thr)
 
 p_a <- ggplot() +
   geom_col(
@@ -127,11 +127,11 @@ p_a <- ggplot() +
     color = SPS_SWE, linetype = 2, linewidth = 0.3
   ) +
   scale_y_continuous(
-    name = "Apr–Jul Flow (MAF)",
+    name = "April-July flow (MAF)",
     breaks = seq(0, 18, 6),
     sec.axis = sec_axis(
       ~ . / flow_swe_factor,
-      name = expression(Apr~"1"^st~SWE~"(mm w.e.)"),
+      name = "April 1 SWE (mm w.e.)",
       breaks = c(0, 250, 500, 750)
     )
   ) +
@@ -156,7 +156,7 @@ p_a <- ggplot() +
   ) +
   labs(
     x = NULL,
-    title = "a)  April 1 SWE and April–July flow"
+    title = "a)  April 1 SWE and April-July flow"
   ) +
   sps_theme(13) +
   theme(
@@ -177,10 +177,10 @@ box_long <- plot_dt %>%
   transmute(
     wyears,
     snow_flow_group,
-    `b)  Apr–Jun precipitation` = z_score(PCPN_spg),
+    `b)  April-June precipitation` = z_score(PCPN_spg),
     `c)  September PDSI` = z_score(PDSI_sept),
-    `d)  Apr–Jun maximum temperature` = z_score(Tmax_spg),
-    `e)  Apr–Jun minimum temperature` = z_score(Tmin_spg)
+    `d)  April-June maximum temperature` = z_score(Tmax_spg),
+    `e)  April-June minimum temperature` = z_score(Tmin_spg)
   ) %>%
   pivot_longer(
     cols = -c(wyears, snow_flow_group),
@@ -191,10 +191,10 @@ box_long <- plot_dt %>%
     variable = factor(
       variable,
       levels = c(
-        "b)  Apr–Jun precipitation",
+        "b)  April-June precipitation",
         "c)  September PDSI",
-        "d)  Apr–Jun maximum temperature",
-        "e)  Apr–Jun minimum temperature"
+        "d)  April-June maximum temperature",
+        "e)  April-June minimum temperature"
       )
     )
   )
@@ -219,9 +219,9 @@ box_x_labels <- setNames(
 )
 
 box_colors <- c(
-  "High SWE–High flow" = SPS_OTHER,
+  "High SWE-High flow" = SPS_OTHER,
   "Paradox Dry" = SPS_PD,
-  "Low SWE–Low flow" = SPS_OTHER,
+  "Low SWE-Low flow" = SPS_OTHER,
   "Paradox Wet" = SPS_PW
 )
 
@@ -234,14 +234,14 @@ header_high <- distinct(box_long, variable)
 header_high$snow_flow_group <- factor(
   box_levels[2], levels = box_levels
 )
-header_high$label <- "Above-median SWE"
+header_high$label <- "Above-threshold SWE"
 header_high$y <- header_y
 
 header_low <- distinct(box_long, variable)
 header_low$snow_flow_group <- factor(
   box_levels[3], levels = box_levels
 )
-header_low$label <- "Below-median SWE"
+header_low$label <- "Below-threshold SWE"
 header_low$y <- header_y
 
 p_be <- ggplot(
@@ -381,6 +381,6 @@ fwrite(
 
 cat("\nFigure 1 reproduced successfully.\n")
 cat("SWE classification threshold (observed SNOTEL/NRCS median): ", sprintf("%.3f", swe_thr), " mm\n", sep = "")
-cat("Flow median: ", sprintf("%.6f", flow_thr), " MAF\n", sep = "")
+cat("Flow classification threshold: ", sprintf("%.6f", flow_thr), " MAF\n", sep = "")
 print(class_counts)
 cat("Figure:\n  ", figure_file, "\n", sep = "")

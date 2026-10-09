@@ -61,6 +61,16 @@ PRISM_EXTRACT_DIR   <- file.path(PRISM_CACHE_DIR, "extracted")
 PRISM_CHUNK_DIR     <- file.path(PRISM_CACHE_DIR, "index_chunks")
 PRISM_CACHE_DERIVED <- file.path(PRISM_CACHE_DIR, "derived")
 
+PRISM_FROM_SCRATCH_GRID_FILE <- file.path(
+  PRISM_CACHE_DERIVED,
+  "PRISM_UCRB_grid_climate_1920-01-01_2025-10-01.rds"
+)
+
+PRISM_FROM_SCRATCH_HEADWATER_MASK <- file.path(
+  PRISM_CACHE_DERIVED,
+  "ucrb_dem_high_4km_ge6500ft.tif"
+)
+
 PRISM_DERIVED_DIR <- file.path(derived_dir, "prism")
 PRISM_AUDIT_DIR   <- file.path(audit_dir, "prism")
 

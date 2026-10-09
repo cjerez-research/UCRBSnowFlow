@@ -1,47 +1,118 @@
 # PRISM processing pipeline
 
-The canonical PRISM workflow is rebuilt from the gridded monthly 4-km product rather than from the legacy basin-mean RDS.
+This directory rebuilds the PRISM predictors used by the snow-flow manuscript
+from monthly 4-km gridded data.
 
-## Scientific processing order
+## Canonical scientific design
 
-1. Download monthly PRISM precipitation and temperature grids.
-2. Clip/extract the UCRB grid while retaining cell latitude.
-3. Build a complete monthly grid-cell time series with explicit date QC.
-4. Compute Thornthwaite potential evapotranspiration at each grid cell using that cell's latitude.
-5. Compute SPI-12, SPEI-12, self-calibrating PDSI and PHDI independently at each grid cell.
-6. Spatially aggregate the resulting monthly climate and drought-index fields over the UCRB.
-7. Separately aggregate October-March precipitation over the UCRB headwater mask above 6,500 ft so that the cold-season accumulation predictor is spatially consistent with the April 1 SWE record.
-8. Save a compact canonical basin-monthly product used by `scripts/01_build_analysis_dataset.R`.
+The intended/manuscript-consistent processing order is:
 
-April-June precipitation and temperature, September drought indices, and other basin-scale monthly predictors use the full UCRB mask unless explicitly documented otherwise. October-March precipitation used for the SWE reconstruction/substitution experiment uses the >6,500-ft headwater mask.
+1. obtain monthly PRISM precipitation, Tmin and Tmax grids;
+2. clip/mask them to the full UCRB;
+3. require a complete monthly grid from 1920-01 through 2025-10;
+4. calculate Thornthwaite PET separately for every grid cell using that cell's
+   latitude;
+5. calculate SPI, SPEI, PDSI and PHDI separately for every grid cell;
+6. spatially average the resulting grid-cell indices over the full UCRB;
+7. spatially average monthly precipitation and temperature over the full UCRB
+   for warm-season and water-year climate predictors;
+8. separately average October-March climate over UCRB grid cells at or above
+   6,500 ft for the SWE reconstruction and cold-season substitution models;
+9. save one compact canonical monthly PRISM product.
 
-## Reproducibility and storage
+Spatial aggregation is an equal-cell mean, matching the archived SPS
+aggregation convention. It should be described as a PRISM grid-cell spatial
+mean rather than an exact cell-area-weighted integral.
 
-Raw CONUS PRISM grids are public upstream data and are too large for ordinary Git versioning. The repository will contain:
+## Recovered implementation details
 
-- the exact download script and PRISM product/version settings;
-- the UCRB boundary and reproducible >6,500-ft spatial mask or the code/data required to construct it;
-- grid-processing and drought-index scripts;
-- the compact processed UCRB monthly dataset used by the manuscript;
-- all model-ready datasets, diagnostics, outputs, tables and figures.
+The archived mask-building script defines the headwater threshold as
 
-Raw downloaded PRISM archives are treated as reproducible cache files rather than manuscript repository assets.
+`6500 / 3.281` metres
 
-## Migration note
+and writes `ucrb_dem_high_4km.tif`. The apparent "Above 6000 ft" text found
+in an exploratory plotting script was only a stale label; the actual mask code
+uses 6,500 ft.
 
-The legacy file
-`PRISM_above6500ft_UCRBmonthly_droughtidx_1920-01-01_2025-10-01.rds`
-contains 1,269 unique monthly dates instead of the expected 1,270; April 2011 is absent. It is therefore retained only as a migration reference and must not be used as the canonical PRISM input.
+Reference software versions recovered from the working environment are:
 
-Before finalizing the refactored scripts, the legacy drought-index implementation and spatial-mask construction will be inspected so that parameters such as PDSI available water capacity, calibration period, SPI/SPEI fitting settings, grid weighting and boundary treatment are reproduced explicitly rather than inferred.
+- R 4.4.2
+- SPEI 1.8.1
+- scPDSI 0.1.3
+- terra 1.9.1
+- data.table 1.16.4
 
+The canonical scripts call `SPEI::spi`, `SPEI::spei`,
+`SPEI::thornthwaite` and `scPDSI::pdsi` explicitly and retain the legacy
+package defaults unless a parameter is stated in code.
 
-## Recovered gridded legacy product
+## Important legacy discrepancies discovered during migration
 
-A local repaired grid product was identified during migration:
+The frozen SPS monthly PRISM product is useful as a reference but is not a
+canonical source.
 
-`PRISM_UCRB_grid_full_vars_1920-01-01_2025-10-01_HBPP_repaired_201104.rds`
+First, it contains 1,269 unique months instead of the expected 1,270 because
+April 2011 is absent. The recovered full-UCRB grid contains April 2011
+precipitation and temperature at all 18,169 cells, although its stored PET and
+water-balance fields are missing for that repaired month.
 
-It contains 23,074,630 grid-cell/month rows with `lon`, `lat`, `date`, `ppt`, `tmin`, `tmax`, `tmean`, Thornthwaite/Hargreaves PET, and corresponding water-balance fields. The repaired April 2011 rows contain precipitation and temperature values, but the PET and water-balance fields are currently `NA` for that month. This file is therefore a useful migration benchmark and source for recovering the missing April 2011 climate grid, but it is not yet a canonical drought-index input.
+Second, the archived `Datas/drought_indices.R` sets
+`folder = "above6500ft"`; therefore its saved monthly climate/drought product
+was generated from the headwater mask for all PRISM variables, not only the
+cold-season SWE predictors.
 
-The refactored workflow must recompute PET/water balance consistently before grid-cell SPI/SPEI/PDSI/PHDI are regenerated.
+Third, the archived script saves grid-cell drought indices but constructs its
+final basin monthly index series by first spatially averaging climate/PET and
+then recalculating SPI/SPEI/PDSI on that basin-mean series. That differs from
+the manuscript/intended method of calculating each index per grid cell and
+then spatially averaging index values.
+
+Fourth, the archived PET construction applies `thornthwaite()` inside an
+ungrouped mutate while passing `first(lat)`. As written, that block does not
+perform the Methods-described independent cell-by-cell PET calculation. The
+canonical workflow explicitly groups/processes each cell and records a
+diagnostic comparison with any recovered PET values.
+
+These differences are treated as migration corrections, not silently folded
+into the analysis. Their effect will be quantified by the canonical-versus-
+legacy comparison and by rerunning M0-M5.
+
+## Scripts
+
+### Immediate manuscript rerun using the recovered UCRB grid
+
+```
+00_prism_config.R
+01_validate_recovered_grid.R
+02_build_spatial_domains.R
+03_compute_full_ucrb_grid_indices.R
+04_aggregate_monthly_climate.R
+05_build_canonical_prism.R
+06_compare_legacy_prism.R
+```
+
+The large recovered grid remains outside Git. Its default expected location is
+the historical project directory, but it can be overridden with
+`UCRBSNOWFLOW_PRISM_GRID_FILE`.
+
+### Full reproduction from the public PRISM archive
+
+```
+90_download_prism_monthly.R
+91_extract_ucrb_grid_from_downloads.R
+92_build_headwater_mask_from_dem.R
+```
+
+Script 90 downloads the official monthly 4-km PRISM time-series archives into
+`cache/prism/raw`. Script 91 rebuilds the full-UCRB grid from those archives.
+Script 92 reproduces the >=6,500-ft DEM mask. The resulting from-scratch grid
+can then be passed through scripts 01-06.
+
+## Storage policy
+
+Raw CONUS archives, unzipped rasters, the approximately 1-GB UCRB grid, and
+chunk-level grid-index calculations live under `cache/` or another external
+path and are reproducible rather than versioned. The repository versions the
+download/processing code, compact spatial-domain table, compact canonical
+monthly data, model-ready inputs, audits, forecasts, metrics, tables and
+figures.

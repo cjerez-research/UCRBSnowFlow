@@ -29,22 +29,15 @@ if (!all(c("lon", "lat") %in% names(x))) {
   stop("Recovered PRISM grid must contain lon and lat.")
 }
 
-x <- canonicalize_prism_coords(x)
-assert_canonical_grid(x)
+assign_prism_cell_ids(x)
+ref <- get_prism_reference_grid(x)
 
-# Retain one representative physical coordinate per canonical cell while using
-# the stable character key for identity and all downstream joins.
-cells <- x[
-  ,
-  .(
-    lon = mean(lon),
-    lat = mean(lat)
-  ),
-  by = cell_key
-]
-
-setorder(cells, lat, lon)
-cells[, cell_id := .I]
+cells <- ref[, .(
+  cell_id,
+  lon = ref_lon,
+  lat = ref_lat
+)]
+setorder(cells, cell_id)
 
 high <- terra::rast(PRISM_HEADWATER_MASK_FILE)
 xy <- as.matrix(cells[, .(lon, lat)])

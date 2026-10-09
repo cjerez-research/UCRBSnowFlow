@@ -100,10 +100,12 @@ water_year_month_counts <- prism[
   .N,
   by = wyears
 ]
+# September drought state is antecedent to the following water year:
+# Sep(Y-1) -> WY(Y). Do not use the September occurring after Apr-Jul flow.
 sept_month_counts <- prism[
-  wyears %in% ANALYSIS_YEARS & mo == 9L,
+  mo == 9L & (year + 1L) %in% ANALYSIS_YEARS,
   .N,
-  by = wyears
+  by = .(wyears = year + 1L)
 ]
 
 check_month_counts <- function(x, expected_n, label) {
@@ -143,7 +145,7 @@ spring_flows <- nat_flows[
 drought_sept <- prism[
   mo == 9L,
   .(
-    wyears,
+    wyears = year + 1L,
     SPI12_sept = spi12,
     SPEI12_sept = spei12_thorn,
     PDSI_sept = pdsi_thorn,
@@ -401,6 +403,7 @@ settings <- data.table(
     "missing_value_rule",
     "warm_season_spatial_domain",
     "drought_index_method",
+    "antecedent_September_alignment",
     "cold_season_spatial_domain",
     "flow_source",
     "PRISM_source",
@@ -413,6 +416,7 @@ settings <- data.table(
     "No imputation; hard failure for non-finite M0-M5 variables",
     "Full UCRB PRISM grid-cell spatial mean",
     "Compute SPI/SPEI/PDSI/PHDI per grid cell, then spatially average",
+    "September of prior calendar year mapped to following water year (e.g., Sep 2025 -> WY2026)",
     "UCRB PRISM cells at or above 6500 ft for Oct-Mar PCPN/Tmin/Tmax",
     basename(flow_file),
     basename(prism_file),

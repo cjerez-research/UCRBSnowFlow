@@ -130,7 +130,7 @@ p_a <- ggplot(
   labs(
     x = NULL,
     y = NULL,
-    title = "a) Full-period skill score (0–1)"
+    title = "a) Full-period skill score (0-1)"
   ) +
   sps_theme(11) +
   theme(

@@ -41,16 +41,29 @@ required <- c("lon", "lat", "date", "ppt", "tmin", "tmax")
 missing <- setdiff(required, names(x))
 if (length(missing)) stop("Grid missing: ", paste(missing, collapse = ", "))
 
-domains <- fread(PRISM_SPATIAL_DOMAIN_FILE)
-if (!all(c("lon_key", "lat_key", "cell_id") %in% names(domains))) {
+domains <- fread(
+  PRISM_SPATIAL_DOMAIN_FILE,
+  colClasses = c(cell_key = "character")
+)
+if (!all(c("cell_key", "cell_id", "lon", "lat") %in% names(domains))) {
   stop("Spatial-domain table is malformed.")
 }
 
 x <- canonicalize_prism_coords(x)
 assert_canonical_grid(x)
 
-x[domains, on = .(lon_key, lat_key), cell_id := i.cell_id]
-if (anyNA(x$cell_id)) stop("Some PRISM grid rows could not be assigned a canonical cell_id.")
+x[
+  domains,
+  on = "cell_key",
+  `:=`(
+    cell_id = i.cell_id,
+    cell_lon = i.lon,
+    cell_lat = i.lat
+  )
+]
+if (anyNA(x$cell_id)) {
+  stop("Some PRISM grid rows could not be assigned a canonical cell_id.")
+}
 
 if ("pet_thorn" %in% names(x)) {
   x[, pet_thorn_legacy := pet_thorn]
@@ -84,9 +97,9 @@ calc_one_cell <- function(df) {
     stop("Non-finite climate value in cell ", df$cell_id[1], ".")
   }
 
-  lat0 <- unique(df$lat)
-  if (length(lat0) != 1L || !is.finite(lat0)) {
-    stop("Invalid latitude for cell ", df$cell_id[1], ".")
+  lat0 <- df$cell_lat[1]
+  if (!is.finite(lat0)) {
+    stop("Invalid representative latitude for cell ", df$cell_id[1], ".")
   }
 
   tmean <- 0.5 * (df$tmin + df$tmax)
@@ -134,8 +147,8 @@ calc_one_cell <- function(df) {
     ),
     pet_diag = data.table(
       cell_id = df$cell_id[1],
-      lon = df$lon[1],
-      lat = df$lat[1],
+      lon = df$cell_lon[1],
+      lat = df$cell_lat[1],
       n_legacy_pet_compared = length(pet_diff),
       median_abs_pet_diff = if (length(pet_diff)) median(pet_diff) else NA_real_,
       max_abs_pet_diff = if (length(pet_diff)) max(pet_diff) else NA_real_

@@ -5,7 +5,7 @@
 #   2-CART-M3-resid.r
 #
 # Main Figure 5:
-#   residual CART using September PDSI, Apr-Jun precipitation, Tmin and Tmax.
+#   residual CART using September PDSI, April-June precipitation, Tmin and Tmax.
 #
 # Supplementary diagnostic:
 #   SWE-expected flow, residual distribution, and residual-predictor relations.
@@ -82,10 +82,10 @@ cart_data <- as_tibble(dat) %>%
     q,
     year_type,
     `April 1 SWE` = SWE_Ap1st,
-    `PDSI Sept` = PDSI_sept,
-    `Apr-Jun PCPN` = PCPN_spg,
-    `Apr-Jun Tmin` = Tmin_spg,
-    `Apr-Jun Tmax` = Tmax_spg
+    `September PDSI` = PDSI_sept,
+    `April-June PCPN` = PCPN_spg,
+    `April-June Tmin` = Tmin_spg,
+    `April-June Tmax` = Tmax_spg
   )
 
 # -----------------------------------------------------------------------------
@@ -150,8 +150,8 @@ p_obs_expected <- ggplot(
   ) +
   scale_fill_manual(values = year_type_cols, name = "Year type") +
   labs(
-    x = "SWE-expected Apr-Jul flow (MAF)",
-    y = "Observed Apr-Jul flow (MAF)"
+    x = "SWE-expected April-July flow (MAF)",
+    y = "Observed April-July flow (MAF)"
   ) +
   legend_guide +
   diag_theme
@@ -170,7 +170,7 @@ p_resid_obs <- ggplot(
   ) +
   scale_fill_manual(values = year_type_cols, name = "Year type") +
   labs(
-    x = "Observed Apr-Jul flow (MAF)",
+    x = "Observed April-July flow (MAF)",
     y = "M0 residual (MAF)"
   ) +
   legend_guide +
@@ -202,12 +202,12 @@ p_resid_hist <- ggplot(
 resid_long <- cart_data %>%
   select(
     year, year_type, q_resid,
-    `PDSI Sept`, `Apr-Jun PCPN`, `Apr-Jun Tmin`, `Apr-Jun Tmax`
+    `September PDSI`, `April-June PCPN`, `April-June Tmin`, `April-June Tmax`
   ) %>%
   pivot_longer(
     cols = c(
-      `PDSI Sept`, `Apr-Jun PCPN`,
-      `Apr-Jun Tmin`, `Apr-Jun Tmax`
+      `September PDSI`, `April-June PCPN`,
+      `April-June Tmin`, `April-June Tmax`
     ),
     names_to = "predictor",
     values_to = "value"
@@ -298,15 +298,15 @@ ggsave(
 # -----------------------------------------------------------------------------
 
 cart_tree <- rpart(
-  q_resid ~ `PDSI Sept` + `Apr-Jun PCPN` +
-    `Apr-Jun Tmin` + `Apr-Jun Tmax`,
+  q_resid ~ `September PDSI` + `April-June PCPN` +
+    `April-June Tmin` + `April-June Tmax`,
   data = cart_data,
   method = "anova",
   cost = c(
-    `PDSI Sept` = 1,
-    `Apr-Jun PCPN` = 1.1,
-    `Apr-Jun Tmin` = 2,
-    `Apr-Jun Tmax` = 2
+    `September PDSI` = 1,
+    `April-June PCPN` = 1.1,
+    `April-June Tmin` = 2,
+    `April-June Tmax` = 2
   ),
   control = rpart.control(
     minsplit = 8,
@@ -348,10 +348,10 @@ leaf_summary <- cart_data_lab %>%
     mean_flow = mean(q),
     mean_M0_expected = mean(q_M0_expected),
     mean_swe = mean(`April 1 SWE`),
-    mean_pcpn = mean(`Apr-Jun PCPN`),
-    mean_pdsi = mean(`PDSI Sept`),
-    mean_tmin = mean(`Apr-Jun Tmin`),
-    mean_tmax = mean(`Apr-Jun Tmax`),
+    mean_pcpn = mean(`April-June PCPN`),
+    mean_pdsi = mean(`September PDSI`),
+    mean_tmin = mean(`April-June Tmin`),
+    mean_tmax = mean(`April-June Tmax`),
     .groups = "drop"
   ) %>%
   arrange(mean_residual)
@@ -450,10 +450,10 @@ leaf_years <- cart_data_lab %>%
     q_M0_expected,
     q_resid,
     `April 1 SWE`,
-    `Apr-Jun PCPN`,
-    `PDSI Sept`,
-    `Apr-Jun Tmin`,
-    `Apr-Jun Tmax`
+    `April-June PCPN`,
+    `September PDSI`,
+    `April-June Tmin`,
+    `April-June Tmax`
   ) %>%
   arrange(leaf, year)
 

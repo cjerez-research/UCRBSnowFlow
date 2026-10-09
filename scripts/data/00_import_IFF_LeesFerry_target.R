@@ -96,10 +96,10 @@ qc <- data.table(
 qc[, pass := expected == actual]
 
 # Preserve IFF provenance exactly and add the manuscript status convention as a
-# separate, explicit field. WY1950-2020 are treated as validated/finalized;
-# WY2021-2026 remain provisional. Do not overwrite the original IFF tier.
+# separate, explicit field. WY1950-2019 are finalized; WY2020-2026 are
+# provisional. Do not overwrite the original IFF tier.
 out[, flow_status_manuscript := fifelse(
-  wyears <= 2020L,
+  wyears <= 2019L,
   "finalized",
   "provisional"
 )]

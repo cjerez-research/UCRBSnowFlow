@@ -27,6 +27,7 @@ if (!file.exists("scripts/00_setup.R")) {
 source("scripts/00_setup.R")
 source("scripts/prism/00_prism_config.R")
 source("R/prism_grid_utils.R")
+source("R/prism_index_utils.R")
 
 required_files <- c(PRISM_RECOVERED_GRID_FILE, PRISM_SPATIAL_DOMAIN_FILE)
 missing_files <- required_files[!file.exists(required_files)]
@@ -44,6 +45,10 @@ if (length(missing)) stop("Grid missing: ", paste(missing, collapse = ", "))
 domains <- fread(PRISM_SPATIAL_DOMAIN_FILE)
 if (!all(c("cell_id", "lon", "lat") %in% names(domains))) {
   stop("Spatial-domain table is malformed.")
+}
+if (nrow(domains) != PRISM_EXPECTED_FULL_GRID_CELLS ||
+    !identical(sort(domains$cell_id), seq_len(PRISM_EXPECTED_FULL_GRID_CELLS))) {
+  stop("Spatial-domain table does not contain the complete cell_id sequence.")
 }
 
 assign_prism_cell_ids(x)
@@ -69,93 +74,7 @@ if ("pet_thorn" %in% names(x)) {
 setkey(x, cell_id, date)
 
 expected_dates <- PRISM_EXPECTED_DATES
-start_vec <- c(
-  as.integer(format(PRISM_START_DATE, "%Y")),
-  as.integer(format(PRISM_START_DATE, "%m"))
-)
-
-clip_len <- function(z, n) {
-  z <- as.numeric(z)
-  if (length(z) >= n) head(z, n) else c(rep(NA_real_, n - length(z)), z)
-}
-
-calc_one_cell <- function(df) {
-  setorder(df, date)
-
-  if (!identical(df$date, expected_dates)) {
-    stop("Cell ", df$cell_id[1], " does not contain the complete monthly date vector.")
-  }
-
-  if (any(!is.finite(df$ppt)) ||
-      any(!is.finite(df$tmin)) ||
-      any(!is.finite(df$tmax))) {
-    stop("Non-finite climate value in cell ", df$cell_id[1], ".")
-  }
-
-  lat0 <- df$cell_lat[1]
-  if (!is.finite(lat0)) {
-    stop("Invalid representative latitude for cell ", df$cell_id[1], ".")
-  }
-
-  tmean <- 0.5 * (df$tmin + df$tmax)
-  tmean_ts <- ts(tmean, start = start_vec, frequency = 12)
-
-  pet <- as.numeric(
-    SPEI::thornthwaite(tmean_ts, lat = lat0, na.rm = TRUE)
-  )
-  if (length(pet) != nrow(df) || any(!is.finite(pet))) {
-    stop("Invalid Thornthwaite PET for cell ", df$cell_id[1], ".")
-  }
-
-  wb <- df$ppt - pet
-  ppt_ts <- ts(df$ppt, start = start_vec, frequency = 12)
-  wb_ts  <- ts(wb, start = start_vec, frequency = 12)
-  pet_ts <- ts(pet, start = start_vec, frequency = 12)
-
-  spi06 <- suppressWarnings(SPEI::spi(ppt_ts, 6, na.rm = TRUE)$fitted)
-  spi12 <- suppressWarnings(SPEI::spi(ppt_ts, 12, na.rm = TRUE)$fitted)
-  spei06 <- suppressWarnings(SPEI::spei(wb_ts, 6, na.rm = TRUE)$fitted)
-  spei12 <- suppressWarnings(SPEI::spei(wb_ts, 12, na.rm = TRUE)$fitted)
-
-  pd <- scPDSI::pdsi(
-    P = ppt_ts,
-    PE = pet_ts,
-    start = as.integer(format(PRISM_START_DATE, "%Y"))
-  )
-
-  legacy_ok <- is.finite(df$pet_thorn_legacy)
-  pet_diff <- if (any(legacy_ok)) {
-    abs(pet[legacy_ok] - df$pet_thorn_legacy[legacy_ok])
-  } else {
-    numeric()
-  }
-
-  list(
-    index = data.table(
-      date = df$date,
-      spi06 = clip_len(spi06, nrow(df)),
-      spi12 = clip_len(spi12, nrow(df)),
-      spei06_thorn = clip_len(spei06, nrow(df)),
-      spei12_thorn = clip_len(spei12, nrow(df)),
-      pdsi_thorn = clip_len(pd$X, nrow(df)),
-      phdi_thorn = clip_len(pd$PHDI, nrow(df))
-    ),
-    pet_diag = data.table(
-      cell_id = df$cell_id[1],
-      lon = df$cell_lon[1],
-      lat = df$cell_lat[1],
-      n_legacy_pet_compared = length(pet_diff),
-      median_abs_pet_diff = if (length(pet_diff)) median(pet_diff) else NA_real_,
-      max_abs_pet_diff = if (length(pet_diff)) max(pet_diff) else NA_real_
-    )
-  )
-}
-
-index_names <- c(
-  "spi06", "spi12",
-  "spei06_thorn", "spei12_thorn",
-  "pdsi_thorn", "phdi_thorn"
-)
+index_names <- PRISM_INDEX_NAMES
 
 ids <- sort(unique(domains$cell_id))
 chunks <- split(ids, ceiling(seq_along(ids) / PRISM_INDEX_CHUNK_SIZE))
@@ -196,12 +115,12 @@ for (k in seq_along(chunks)) {
 
   res <- if (worker_count > 1L) {
     parallel::mclapply(
-      parts, calc_one_cell,
+      parts, calc_prism_cell_indices,
       mc.cores = min(worker_count, length(parts)),
       mc.preschedule = TRUE
     )
   } else {
-    lapply(parts, calc_one_cell)
+    lapply(parts, calc_prism_cell_indices)
   }
 
   idx <- rbindlist(lapply(res, `[[`, "index"))

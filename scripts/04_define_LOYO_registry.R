@@ -1,5 +1,5 @@
 # MODEL 04 =====================================================================
-# DEFINE WY1950-2024 LEAVE-ONE-YEAR-OUT (LOYO) REGISTRY
+# DEFINE CONFIGURED LEAVE-ONE-YEAR-OUT (LOYO) REGISTRY
 # The same folds are used by RF and GBM and by every M0-M5 configuration.
 # =============================================================================
 

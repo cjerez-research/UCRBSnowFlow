@@ -1,11 +1,11 @@
 # DATA 01 ======================================================================
-# BUILD CANONICAL WY1950-2024 ANALYSIS DATASET
+# BUILD CANONICAL WY1950-2026 ANALYSIS DATASET
 #
 # Reimplements the required portions of the legacy SPS/1-FcstData.r workflow
 # using repository-local inputs and explicit QC.
 #
 # Important:
-#   * Final analysis years are WY1950-2024.
+#   * Final analysis years are WY1950-2026.
 #   * SWE reconstruction calibration remains 1986-2025 to match the manuscript.
 #   * No silent mean imputation is performed.
 # =============================================================================
@@ -40,14 +40,21 @@ for (dd in c(out_dir, der_dir, aud_dir)) {
   dir.create(dd, recursive = TRUE, showWarnings = FALSE)
 }
 
-nat_flows <- as.data.table(readRDS(flow_file))
+nat_flows <- if (grepl("\\.csv$", flow_file, ignore.case = TRUE)) {
+  fread(flow_file)
+} else {
+  as.data.table(readRDS(flow_file))
+}
 prism <- as.data.table(readRDS(prism_file))
 
 # ---------------------------------------------------------------------------
 # Input schema QC
 # ---------------------------------------------------------------------------
 
-flow_required <- c("wyears", "month", "q.maf")
+flow_required <- c(
+  "wyears", "Flow_spg",
+  "target_source", "target_source_tier", "flow_status_manuscript"
+)
 prism_required <- c(
   "date",
   "ppt", "tmin", "tmax",
@@ -79,11 +86,6 @@ prism[, wyears := fifelse(mo >= 10L, year + 1L, year)]
 # Monthly completeness QC for the canonical analysis period
 # ---------------------------------------------------------------------------
 
-flow_month_counts <- nat_flows[
-  wyears %in% ANALYSIS_YEARS & month %in% 4:7,
-  .N,
-  by = wyears
-]
 spring_month_counts <- prism[
   wyears %in% ANALYSIS_YEARS & mo %in% 4:6,
   .N,
@@ -92,11 +94,6 @@ spring_month_counts <- prism[
 fall_winter_month_counts <- prism[
   wyears %in% ANALYSIS_YEARS &
     mo %in% c(10L, 11L, 12L, 1L, 2L, 3L),
-  .N,
-  by = wyears
-]
-water_year_month_counts <- prism[
-  wyears %in% ANALYSIS_YEARS,
   .N,
   by = wyears
 ]
@@ -122,21 +119,38 @@ check_month_counts <- function(x, expected_n, label) {
   }
 }
 
-check_month_counts(flow_month_counts, 4L, "April-July flow")
 check_month_counts(spring_month_counts, 3L, "April-June PRISM")
 check_month_counts(fall_winter_month_counts, 6L, "October-March PRISM")
-check_month_counts(water_year_month_counts, 12L, "Water-year PRISM")
 check_month_counts(sept_month_counts, 1L, "September drought indices")
+
+flow_analysis <- nat_flows[wyears %in% ANALYSIS_YEARS]
+if (!identical(flow_analysis$wyears, ANALYSIS_YEARS)) {
+  stop("Frozen IFF April-July target does not contain exact WY1950-2026 coverage.")
+}
+if (any(!is.finite(flow_analysis$Flow_spg))) {
+  stop("Frozen IFF April-July target contains non-finite analysis values.")
+}
+expected_flow_status <- fifelse(
+  flow_analysis$wyears <= 2019L, "finalized", "provisional"
+)
+if (!identical(flow_analysis$flow_status_manuscript, expected_flow_status)) {
+  stop("Frozen IFF flow-status convention does not match finalized/provisional rule.")
+}
 
 # ---------------------------------------------------------------------------
 # April-July naturalized flow
 # ---------------------------------------------------------------------------
 
 spring_flows <- nat_flows[
-  month %in% 4:7,
-  .(Flow_spg = sum(q.maf, na.rm = TRUE)),
-  by = wyears
-][wyears >= 1920L]
+  wyears >= 1920L,
+  .(
+    wyears,
+    Flow_spg,
+    target_source,
+    target_source_tier,
+    flow_status_manuscript
+  )
+]
 
 # ---------------------------------------------------------------------------
 # September drought indices
@@ -192,15 +206,22 @@ climate_fall_wint <- prism[
 # Water-year climate
 # ---------------------------------------------------------------------------
 
+wy_counts <- prism[, .N, by = wyears]
+complete_wys <- wy_counts[N == 12L, wyears]
+
 climate_wy <- prism[
-  ,
+  wyears %in% complete_wys,
   .(
-    PCPN_wy = sum(ppt, na.rm = TRUE),
-    Tmin_wy = mean(tmin, na.rm = TRUE),
-    Tmax_wy = mean(tmax, na.rm = TRUE)
+    PCPN_wy = sum(ppt),
+    Tmin_wy = mean(tmin),
+    Tmax_wy = mean(tmax)
   ),
   by = wyears
 ][wyears >= 1920L]
+
+# WY2026 ends in Sep-2026, beyond the available Jun-2026 climate archive.
+# Annual WY climate is diagnostic only and is therefore intentionally NA for
+# WY2026 rather than being calculated from a partial water year.
 
 # ---------------------------------------------------------------------------
 # Observed April 1 SWE
@@ -375,18 +396,29 @@ if (any(!qc$pass)) {
   stop("Analysis dataset failed hard QC.")
 }
 
+flow_provenance_summary <- forecast_dat[
+  ,
+  .(
+    first_wy = min(wyears),
+    last_wy = max(wyears),
+    n_years = .N
+  ),
+  by = .(target_source, target_source_tier, flow_status_manuscript)
+][order(first_wy)]
+fwrite(
+  flow_provenance_summary,
+  file.path(aud_dir, "01_flow_provenance_summary.csv")
+)
+
 # ---------------------------------------------------------------------------
 # Save
 # ---------------------------------------------------------------------------
 
-saveRDS(
-  forecast_dat,
-  file.path(out_dir, "SPS_ForecastData_1950_2024.rds")
-)
-fwrite(
-  forecast_dat,
-  file.path(out_dir, "SPS_ForecastData_1950_2024.csv")
-)
+analysis_rds <- file.path(repo_root, ANALYSIS_INPUT_FILE)
+analysis_csv <- sub("\\.rds$", ".csv", analysis_rds)
+
+saveRDS(forecast_dat, analysis_rds)
+fwrite(forecast_dat, analysis_csv)
 
 saveRDS(swe_fit, file.path(der_dir, "01_SWE_reconstruction_model.rds"))
 fwrite(recon_df, file.path(der_dir, "01_SWE_calibration_data.csv"))

@@ -51,7 +51,10 @@ if (nrow(domains) != PRISM_EXPECTED_FULL_GRID_CELLS ||
   stop("Spatial-domain table does not contain the complete cell_id sequence.")
 }
 
-assign_prism_cell_ids(x)
+assign_prism_cell_ids(
+  x,
+  expected_dates = PRISM_INDEX_EXPECTED_DATES
+)
 
 x[
   domains,
@@ -73,7 +76,7 @@ if ("pet_thorn" %in% names(x)) {
 
 setkey(x, cell_id, date)
 
-expected_dates <- PRISM_EXPECTED_DATES
+expected_dates <- PRISM_INDEX_EXPECTED_DATES
 index_names <- PRISM_INDEX_NAMES
 
 ids <- sort(unique(domains$cell_id))

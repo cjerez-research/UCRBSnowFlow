@@ -55,7 +55,12 @@ membership <- as.data.table(readRDS(membership_file))
 out_dir <- file.path(forecast_dir, "06_GBM_LOYO")
 met_dir <- file.path(metric_dir, "06_GBM_LOYO")
 aud_dir <- file.path(audit_dir, "06_GBM_LOYO")
-chk_dir <- file.path(model_dir, "06_GBM_LOYO", "checkpoints")
+analysis_md5 <- unname(tools::md5sum(analysis_input_file))
+run_signature <- substr(analysis_md5, 1L, 12L)
+chk_dir <- file.path(
+  model_dir, "06_GBM_LOYO", "checkpoints",
+  paste0("WY", ANALYSIS_START, "_", ANALYSIS_END, "_", run_signature)
+)
 for (dd in c(out_dir, met_dir, aud_dir, chk_dir)) {
   dir.create(dd, recursive = TRUE, showWarnings = FALSE)
 }
@@ -102,23 +107,39 @@ for (m_idx in seq_len(nrow(model_registry))) {
       fold_registry$fold_seed[ii] + m_idx * 10000000L
     )
 
-    fit <- fit_gbm_fold(
-      train_df = as.data.frame(train_dt),
-      test_df = as.data.frame(test_dt),
-      target_col = TARGET_COL,
-      predictors = predictors,
-      model_id = model_id,
-      fold_id = fold_id,
-      held_out_wy = held_out_wy,
-      fold_seed = model_seed,
-      n_members = GBM_N_MEMBERS,
-      n_trees = GBM_N_TREES,
-      interaction_depth = GBM_INTERACTION_DEPTH,
-      shrinkage = GBM_SHRINKAGE,
-      min_obs_node = GBM_MIN_OBS_NODE,
-      bag_fraction = GBM_BAG_FRACTION,
-      n_workers = GBM_N_WORKERS
+    fold_checkpoint <- file.path(
+      chk_dir,
+      sprintf("%s_%s.rds", model_id, fold_id)
     )
+
+    if (file.exists(fold_checkpoint)) {
+      fit <- readRDS(fold_checkpoint)
+      if (!identical(fit$summary$model_id, model_id) ||
+          !identical(fit$summary$fold_id, fold_id) ||
+          !identical(as.integer(fit$summary$held_out_wy), as.integer(held_out_wy))) {
+        stop("Stale or invalid GBM checkpoint: ", fold_checkpoint)
+      }
+      cat("  resume ", model_id, " / ", fold_id, "\n", sep = "")
+    } else {
+      fit <- fit_gbm_fold(
+        train_df = as.data.frame(train_dt),
+        test_df = as.data.frame(test_dt),
+        target_col = TARGET_COL,
+        predictors = predictors,
+        model_id = model_id,
+        fold_id = fold_id,
+        held_out_wy = held_out_wy,
+        fold_seed = model_seed,
+        n_members = GBM_N_MEMBERS,
+        n_trees = GBM_N_TREES,
+        interaction_depth = GBM_INTERACTION_DEPTH,
+        shrinkage = GBM_SHRINKAGE,
+        min_obs_node = GBM_MIN_OBS_NODE,
+        bag_fraction = GBM_BAG_FRACTION,
+        n_workers = GBM_N_WORKERS
+      )
+      saveRDS(fit, fold_checkpoint)
+    }
 
     counter <- counter + 1L
     members_list[[counter]] <- fit$members
@@ -217,7 +238,8 @@ settings <- data.table(
     "analysis_period", "models", "predictor_rule",
     "members_per_fold", "trees_per_member", "interaction_depth",
     "shrinkage", "min_obs_node", "bag_fraction",
-    "bootstrap_rule", "parallel_rng_rule"
+    "bootstrap_rule", "parallel_rng_rule",
+    "analysis_input_md5", "checkpoint_run_signature"
   ),
   value = c(
     paste0("WY", ANALYSIS_START, "-", ANALYSIS_END),
@@ -230,7 +252,9 @@ settings <- data.table(
     as.character(GBM_MIN_OBS_NODE),
     as.character(GBM_BAG_FRACTION),
     "training fold resampled with replacement independently per member",
-    "explicit per-member seeds; mc.set.seed=FALSE"
+    "explicit per-member seeds; mc.set.seed=FALSE",
+    analysis_md5,
+    run_signature
   )
 )
 fwrite(settings, file.path(aud_dir, "06_GBM_LOYO_settings.csv"))

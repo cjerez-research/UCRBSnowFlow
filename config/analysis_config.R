@@ -57,11 +57,11 @@ PRISM_ELEVATION_THRESHOLD_FT <- 6500
 PRISM_ELEVATION_THRESHOLD_M  <- PRISM_ELEVATION_THRESHOLD_FT / 3.281
 PRISM_EXPECTED_FULL_GRID_CELLS <- 18169L
 
-# Two numerically equivalent coordinate regimes occur in the recovered grid.
-# They differ by ~1e-10 degrees and become identical at <=9 decimal places.
-# Eight decimals is retained as a conservative canonical key while remaining
-# orders of magnitude finer than the 4-km PRISM grid spacing.
-PRISM_COORD_DIGITS <- 8L
+# Two numerically equivalent coordinate encodings occur in the recovered grid.
+# Cell identity is therefore assigned by deterministic spatial rank within each
+# month and validated against the first-month reference geometry.
+PRISM_REFERENCE_GRID_DATE <- PRISM_START_DATE
+PRISM_GRID_TOLERANCE_DEG  <- 1e-7
 
 # Reference software versions recovered from the legacy SPS environment.
 PRISM_REFERENCE_R_VERSION       <- "4.4.2"

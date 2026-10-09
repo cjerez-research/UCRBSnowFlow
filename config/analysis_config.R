@@ -14,6 +14,13 @@ TARGET_COL <- "Flow_spg"
 SWE_CALIBRATION_START <- 1986L
 SWE_CALIBRATION_END   <- 2025L
 
+# Team-approved snow-flow classification threshold.
+# This is anchored to the observed SNOTEL/NRCS April 1 SWE distribution rather
+# than to the reconstructed 1950-2026 SWE series. The reconstruction is used
+# as the annual predictor, but its median is NOT used to redefine the classes.
+SWE_CLASSIFICATION_THRESHOLD_MM <- 390
+SWE_CLASSIFICATION_THRESHOLD_SOURCE <- "Observed SNOTEL/NRCS April 1 SWE median"
+
 SOURCE_FLOW_FILE <- file.path(
   "data", "source_inputs",
   "LeesFerry_AprJul_naturalized_flow_1906_2026.csv"

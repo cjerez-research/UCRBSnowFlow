@@ -43,7 +43,7 @@ date_counts <- x[, .N, by = date][order(date)]
 # grid-cell identity rather than exact binary double equality.
 x <- canonicalize_prism_coords(x)
 assert_canonical_grid(x)
-cell_counts <- x[, .N, by = .(lon_key, lat_key)]
+cell_counts <- x[, .N, by = cell_key]
 
 core_na <- data.table(
   variable = c("ppt", "tmin", "tmax"),
@@ -81,7 +81,7 @@ qc <- data.table(
     as.integer(identical(sort(unique(x$date)), PRISM_EXPECTED_DATES)),
     as.integer(uniqueN(date_counts$N) == 1L),
     if (nrow(date_counts)) date_counts$N[1] else NA_integer_,
-    uniqueN(x, by = c("lon_key", "lat_key")),
+    uniqueN(x$cell_key),
     as.integer(all(cell_counts$N == PRISM_EXPECTED_MONTHS)),
     sum(core_na$n_nonfinite)
   )

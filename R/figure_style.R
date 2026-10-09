@@ -84,3 +84,36 @@ sps_four_class <- function(swe, flow, swe_median, flow_median) {
     TRUE ~ NA_character_
   )
 }
+
+
+sps_flow_threshold <- function(dat,
+                               year_col = "wyears",
+                               flow_col = "Flow_spg") {
+  if (!all(c(year_col, flow_col) %in% names(dat))) {
+    stop("Flow-threshold input is missing required year/flow columns.")
+  }
+
+  ref <- dat[
+    dat[[year_col]] >= FLOW_CLASSIFICATION_REFERENCE_START &
+      dat[[year_col]] <= FLOW_CLASSIFICATION_REFERENCE_END,
+    ,
+    drop = FALSE
+  ]
+
+  expected_n <- FLOW_CLASSIFICATION_REFERENCE_END -
+    FLOW_CLASSIFICATION_REFERENCE_START + 1L
+
+  if (nrow(ref) != expected_n) {
+    stop(
+      "Flow classification reference period is incomplete: expected ",
+      expected_n, " years, found ", nrow(ref), "."
+    )
+  }
+
+  y <- as.numeric(ref[[flow_col]])
+  if (any(!is.finite(y))) {
+    stop("Flow classification reference contains non-finite values.")
+  }
+
+  stats::median(y)
+}

@@ -49,7 +49,9 @@ prism <- as.data.table(readRDS(prism_file))
 
 flow_required <- c("wyears", "month", "q.maf")
 prism_required <- c(
-  "date", "ppt", "tmin", "tmax",
+  "date",
+  "ppt", "tmin", "tmax",
+  "ppt_hw6500", "tmin_hw6500", "tmax_hw6500",
   "spi12", "spei12_thorn", "pdsi_thorn", "phdi_thorn"
 )
 
@@ -168,15 +170,18 @@ climate_spg <- prism[
 ][wyears >= 1920L]
 
 # ---------------------------------------------------------------------------
-# October-March climate
+# October-March headwater climate (>=6500 ft)
 # ---------------------------------------------------------------------------
+# These variables support the April 1 SWE reconstruction and the M4-M5
+# cold-season substitution experiment. Warm-season climate and drought
+# indices use the full-UCRB domain.
 
 climate_fall_wint <- prism[
   mo %in% c(10L, 11L, 12L, 1L, 2L, 3L),
   .(
-    PCPN_fall_wint = sum(ppt, na.rm = TRUE),
-    Tmin_fall_wint = mean(tmin, na.rm = TRUE),
-    Tmax_fall_wint = mean(tmax, na.rm = TRUE)
+    PCPN_fall_wint = sum(ppt_hw6500, na.rm = TRUE),
+    Tmin_fall_wint = mean(tmin_hw6500, na.rm = TRUE),
+    Tmax_fall_wint = mean(tmax_hw6500, na.rm = TRUE)
   ),
   by = wyears
 ][wyears >= 1920L]
@@ -394,6 +399,9 @@ settings <- data.table(
     "SWE_calibration_period",
     "SWE_formula",
     "missing_value_rule",
+    "warm_season_spatial_domain",
+    "drought_index_method",
+    "cold_season_spatial_domain",
     "flow_source",
     "PRISM_source",
     "SWE_source"
@@ -403,6 +411,9 @@ settings <- data.table(
     paste0("WY", SWE_CALIBRATION_START, "-", SWE_CALIBRATION_END),
     "SWE_Ap1st_obs ~ PCPN_fall_wint + Tmin_fall_wint + Tmax_fall_wint",
     "No imputation; hard failure for non-finite M0-M5 variables",
+    "Full UCRB PRISM grid-cell spatial mean",
+    "Compute SPI/SPEI/PDSI/PHDI per grid cell, then spatially average",
+    "UCRB PRISM cells at or above 6500 ft for Oct-Mar PCPN/Tmin/Tmax",
     basename(flow_file),
     basename(prism_file),
     basename(swe_file)

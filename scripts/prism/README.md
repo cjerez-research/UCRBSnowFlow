@@ -149,3 +149,21 @@ Before the full grid-index run, `02b_smoke_test_grid_indices.R` runs the
 identical cell-level PET/SPI/SPEI/PDSI implementation on a small spatial sample
 and records finite-value checks plus a rough runtime estimate. It does not
 write or contaminate canonical chunk outputs.
+
+
+## WY2026 staged extension
+
+The manuscript extension to WY2026 is staged rather than activated silently.
+The recovered grid currently ends in October 2025. To extend it:
+
+1. download PRISM October 2025 through June 2026 using script 90;
+2. run `07_extend_recovered_grid_to_2026.R`;
+3. require October 2025 overlap agreement with the recovered grid;
+4. require a complete 18,169-cell monthly grid through June 2026;
+5. only after the PRISM extension and the IFF flow-target import both pass QC,
+   activate `PRISM_END_DATE = 2026-06-01` and `ANALYSIS_END = 2026`.
+
+October 2025 is re-extracted solely as an overlap/QC month. The appended
+extension begins in November 2025. For WY2026 the analysis uses September 2025
+antecedent drought state, October 2025-March 2026 headwater climate, and
+April-June 2026 full-UCRB climate.

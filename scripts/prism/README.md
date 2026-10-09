@@ -116,3 +116,17 @@ path and are reproducible rather than versioned. The repository versions the
 download/processing code, compact spatial-domain table, compact canonical
 monthly data, model-ready inputs, audits, forecasts, metrics, tables and
 figures.
+
+
+## Coordinate-key migration note
+
+The recovered 1920-2025 grid contains two numerically equivalent lon/lat
+encodings. They differ by at most approximately 1.4e-10 degrees in longitude
+and 1.0e-10 degrees in latitude. The two sets are identical after rounding to
+9 decimal places, far below the spatial resolution of the approximately 4-km
+PRISM grid. These are treated as floating-point representation differences,
+not a physical grid change.
+
+Canonical grid-cell identity therefore uses lon/lat rounded to 8 decimal
+places. The original coordinates are retained for spatial operations and
+diagnostics; rounded keys are used only for stable joins and cell IDs.

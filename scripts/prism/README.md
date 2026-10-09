@@ -85,6 +85,7 @@ legacy comparison and by rerunning M0-M5.
 00_prism_config.R
 01_validate_recovered_grid.R
 02_build_spatial_domains.R
+02b_smoke_test_grid_indices.R
 03_compute_full_ucrb_grid_indices.R
 04_aggregate_monthly_climate.R
 05_build_canonical_prism.R
@@ -142,3 +143,9 @@ Implementation note: `assign_prism_cell_ids()` modifies the data.table
 `cell_id` column by reference and returns the reference-grid geometry and
 monthly geometry QC explicitly. The workflow does not rely on custom R object
 attributes persisting across function scope.
+
+
+Before the full grid-index run, `02b_smoke_test_grid_indices.R` runs the
+identical cell-level PET/SPI/SPEI/PDSI implementation on a small spatial sample
+and records finite-value checks plus a rough runtime estimate. It does not
+write or contaminate canonical chunk outputs.

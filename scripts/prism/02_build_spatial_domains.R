@@ -18,6 +18,7 @@ if (!file.exists("scripts/00_setup.R")) {
 }
 source("scripts/00_setup.R")
 source("scripts/prism/00_prism_config.R")
+source("R/prism_grid_utils.R")
 
 for (f in c(PRISM_RECOVERED_GRID_FILE, PRISM_HEADWATER_MASK_FILE)) {
   if (!file.exists(f)) stop("Required file not found: ", f)
@@ -28,18 +29,21 @@ if (!all(c("lon", "lat") %in% names(x))) {
   stop("Recovered PRISM grid must contain lon and lat.")
 }
 
-cells <- unique(x[, .(lon, lat)])
+x <- canonicalize_prism_coords(x)
+assert_canonical_grid(x)
 
-if (nrow(cells) != PRISM_EXPECTED_FULL_GRID_CELLS) {
-  stop(
-    "Found ", nrow(cells), " exact lon/lat pairs across the full record, but ",
-    PRISM_EXPECTED_FULL_GRID_CELLS, " cells occur in each month. ",
-    "Do not build the spatial-domain table until coordinate regimes are reconciled. ",
-    "Run scripts/prism/00b_diagnose_grid_geometry.R."
-  )
-}
+# Retain one representative physical coordinate per canonical cell while using
+# rounded keys for identity and all downstream joins.
+cells <- x[
+  ,
+  .(
+    lon = mean(lon),
+    lat = mean(lat)
+  ),
+  by = .(lon_key, lat_key)
+]
 
-setorder(cells, lat, lon)
+setorder(cells, lat_key, lon_key)
 cells[, cell_id := .I]
 
 high <- terra::rast(PRISM_HEADWATER_MASK_FILE)

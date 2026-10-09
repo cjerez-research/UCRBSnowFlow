@@ -82,3 +82,18 @@ The following frozen products are retained only for audit:
 
 The old PRISM monthly file is not an upstream dependency of the canonical
 pipeline.
+
+
+## WY2026 target staging
+
+`scripts/data/00_import_IFF_LeesFerry_target.R` imports the curated
+`21_target_AprJul_LeesFerry_1906_2026.rds` target from the sibling
+InterannualFlowForecast repository and freezes it as:
+
+`data/source_inputs/LeesFerry_AprJul_naturalized_flow_1906_2026.rds`
+
+The original IFF source and source-tier fields are preserved. A separate
+`flow_status_manuscript` field records the manuscript convention: finalized
+through WY2019 and provisional for WY2020-2026. The active SnowFlow analysis
+period is changed to WY1950-2026 only after this target and the PRISM extension
+both pass QC.

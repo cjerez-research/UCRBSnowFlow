@@ -34,3 +34,14 @@ The legacy file
 contains 1,269 unique monthly dates instead of the expected 1,270; April 2011 is absent. It is therefore retained only as a migration reference and must not be used as the canonical PRISM input.
 
 Before finalizing the refactored scripts, the legacy drought-index implementation and spatial-mask construction will be inspected so that parameters such as PDSI available water capacity, calibration period, SPI/SPEI fitting settings, grid weighting and boundary treatment are reproduced explicitly rather than inferred.
+
+
+## Recovered gridded legacy product
+
+A local repaired grid product was identified during migration:
+
+`PRISM_UCRB_grid_full_vars_1920-01-01_2025-10-01_HBPP_repaired_201104.rds`
+
+It contains 23,074,630 grid-cell/month rows with `lon`, `lat`, `date`, `ppt`, `tmin`, `tmax`, `tmean`, Thornthwaite/Hargreaves PET, and corresponding water-balance fields. The repaired April 2011 rows contain precipitation and temperature values, but the PET and water-balance fields are currently `NA` for that month. This file is therefore a useful migration benchmark and source for recovering the missing April 2011 climate grid, but it is not yet a canonical drought-index input.
+
+The refactored workflow must recompute PET/water balance consistently before grid-cell SPI/SPEI/PDSI/PHDI are regenerated.

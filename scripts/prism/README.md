@@ -127,6 +127,7 @@ and 1.0e-10 degrees in latitude. The two sets are identical after rounding to
 PRISM grid. These are treated as floating-point representation differences,
 not a physical grid change.
 
-Canonical grid-cell identity therefore uses lon/lat rounded to 8 decimal
-places. The original coordinates are retained for spatial operations and
-diagnostics; rounded keys are used only for stable joins and cell IDs.
+Canonical grid-cell identity therefore uses a character key formed from
+lon/lat formatted to 8 decimal places. The original numeric coordinates are
+retained for spatial operations and diagnostics. The formatted character key
+is used for stable joins and cell IDs, including after CSV round-trips.

@@ -16,6 +16,7 @@ if (!file.exists("scripts/00_setup.R")) {
 }
 source("scripts/00_setup.R")
 source("scripts/prism/00_prism_config.R")
+source("R/prism_grid_utils.R")
 
 required_files <- c(PRISM_RECOVERED_GRID_FILE, PRISM_SPATIAL_DOMAIN_FILE)
 missing_files <- required_files[!file.exists(required_files)]
@@ -37,9 +38,16 @@ if (any(!is.finite(x$ppt)) ||
 }
 
 domains <- fread(PRISM_SPATIAL_DOMAIN_FILE)
-x[domains, on = .(lon, lat), headwater6500 := i.headwater6500]
+if (!all(c("lon_key", "lat_key", "headwater6500") %in% names(domains))) {
+  stop("Spatial-domain table is malformed.")
+}
+
+x <- canonicalize_prism_coords(x)
+assert_canonical_grid(x)
+
+x[domains, on = .(lon_key, lat_key), headwater6500 := i.headwater6500]
 if (anyNA(x$headwater6500)) {
-  stop("Some PRISM grid rows could not be assigned a spatial domain.")
+  stop("Some PRISM grid rows could not be assigned a canonical spatial domain.")
 }
 
 full <- x[

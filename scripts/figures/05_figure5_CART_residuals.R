@@ -61,7 +61,7 @@ if (any(!is.finite(as.matrix(dat[, ..required])))) {
 }
 
 swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_thr <- median(dat$Flow_spg)
+flow_thr <- sps_flow_threshold(as.data.frame(dat))
 
 cart_data <- as_tibble(dat) %>%
   mutate(

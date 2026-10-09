@@ -71,6 +71,29 @@ PRISM_FROM_SCRATCH_HEADWATER_MASK <- file.path(
   "ucrb_dem_high_4km_ge6500ft.tif"
 )
 
+# Staged extension for the WY2026 manuscript update. The active canonical
+# PRISM_END_DATE remains unchanged until this extension and the IFF flow target
+# both pass QC.
+PRISM_EXTENSION_OVERLAP_DATE <- as.Date("2025-10-01")
+PRISM_EXTENSION_START_DATE   <- as.Date("2025-11-01")
+PRISM_EXTENSION_END_DATE     <- as.Date("2026-06-01")
+PRISM_EXTENSION_DATES <- seq(
+  PRISM_EXTENSION_OVERLAP_DATE,
+  PRISM_EXTENSION_END_DATE,
+  by = "month"
+)
+PRISM_EXTENSION_VALUE_TOLERANCE <- 1e-4
+
+PRISM_EXTENSION_GRID_FILE <- file.path(
+  PRISM_CACHE_DERIVED,
+  "PRISM_UCRB_grid_extension_2025-10_2026-06.rds"
+)
+
+PRISM_EXTENDED_GRID_FILE <- file.path(
+  PRISM_CACHE_DERIVED,
+  "PRISM_UCRB_grid_full_vars_1920-01_2026-06.rds"
+)
+
 PRISM_DERIVED_DIR <- file.path(derived_dir, "prism")
 PRISM_AUDIT_DIR   <- file.path(audit_dir, "prism")
 

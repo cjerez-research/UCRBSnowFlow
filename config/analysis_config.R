@@ -48,6 +48,22 @@ ANALYSIS_INPUT_FILE <- file.path(
 
 MODEL_IDS <- paste0("M", 0:5)
 
+
+# PRISM canonical product: full-UCRB warm-season climate and grid-cell
+# drought indices, plus >6500-ft cold-season climate for SWE reconstruction.
+PRISM_START_DATE <- as.Date("1920-01-01")
+PRISM_END_DATE   <- as.Date("2025-10-01")
+PRISM_ELEVATION_THRESHOLD_FT <- 6500
+PRISM_ELEVATION_THRESHOLD_M  <- PRISM_ELEVATION_THRESHOLD_FT / 3.281
+PRISM_EXPECTED_FULL_GRID_CELLS <- 18169L
+
+# Reference software versions recovered from the legacy SPS environment.
+PRISM_REFERENCE_R_VERSION       <- "4.4.2"
+PRISM_REFERENCE_SPEI_VERSION    <- "1.8.1"
+PRISM_REFERENCE_SCPDSI_VERSION  <- "0.1.3"
+PRISM_REFERENCE_TERRA_VERSION   <- "1.9.1"
+PRISM_REFERENCE_DATATABLE_VERSION <- "1.16.4"
+
 # Final RF configuration adapted from InterannualFlowForecast.
 RF_N_TREES       <- 500L
 RF_TUNING_TREES  <- 300L

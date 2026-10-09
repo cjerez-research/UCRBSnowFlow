@@ -174,14 +174,24 @@ if (anyNA(fw$year_group)) {
   stop("At least one verification row lacks a canonical year type.")
 }
 
-rmse_group <- rbindlist(list(
-  fw[, .(
-    RMSE = sqrt(mean((ensemble_median_maf - observed_maf)^2))
-  ), by = model_id][, year_group := "FP"],
-  fw[, .(
-    RMSE = sqrt(mean((ensemble_median_maf - observed_maf)^2))
-  ), by = .(model_id, year_group)]
-))
+rmse_group <- rbindlist(
+  list(
+    fw[, .(
+      RMSE = sqrt(mean((ensemble_median_maf - observed_maf)^2))
+    ), by = model_id][, year_group := "FP"],
+    fw[, .(
+      RMSE = sqrt(mean((ensemble_median_maf - observed_maf)^2))
+    ), by = .(model_id, year_group)]
+  ),
+  use.names = TRUE,
+  fill = FALSE
+)
+
+setcolorder(rmse_group, c("model_id", "year_group", "RMSE"))
+
+if (!is.numeric(rmse_group$RMSE)) {
+  stop("Figure 3 subgroup RMSE column is not numeric after aggregation.")
+}
 
 m0 <- rmse_group[
   model_id == "M0",

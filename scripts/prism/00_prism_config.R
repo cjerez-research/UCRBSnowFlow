@@ -74,9 +74,12 @@ PRISM_FROM_SCRATCH_HEADWATER_MASK <- file.path(
 # Staged extension for the WY2026 manuscript update. The active canonical
 # PRISM_END_DATE remains unchanged until this extension and the IFF flow target
 # both pass QC.
-PRISM_EXTENSION_OVERLAP_DATE <- as.Date("2025-10-01")
-PRISM_EXTENSION_START_DATE   <- as.Date("2025-11-01")
-PRISM_EXTENSION_END_DATE     <- as.Date("2026-06-01")
+# December 2024 is used as a stable overlap month. Current official PRISM
+# replaces all 2025 months because the recovered archive ended while those
+# months were still inside PRISM's rolling revision window.
+PRISM_EXTENSION_OVERLAP_DATE <- as.Date("2024-12-01")
+PRISM_EXTENSION_REPLACE_START_DATE <- as.Date("2025-01-01")
+PRISM_EXTENSION_END_DATE <- as.Date("2026-06-01")
 PRISM_EXTENSION_DATES <- seq(
   PRISM_EXTENSION_OVERLAP_DATE,
   PRISM_EXTENSION_END_DATE,

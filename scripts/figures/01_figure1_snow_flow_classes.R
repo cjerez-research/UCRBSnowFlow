@@ -8,7 +8,8 @@
 #
 # Changes are intentionally limited to:
 #   * canonical WY1950-2026 input;
-#   * dynamically recomputed SWE/flow medians;
+#   * fixed 390-mm SWE threshold from the observed SNOTEL/NRCS median;
+#   * dynamically recomputed April-July flow median;
 #   * updated snow-flow class membership and sample sizes.
 # =============================================================================
 
@@ -52,7 +53,7 @@ if (any(!is.finite(as.matrix(dat[, ..required])))) {
   stop("Figure 1 input contains non-finite required values.")
 }
 
-swe_thr <- median(dat$SWE_Ap1st)
+swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_thr <- median(dat$Flow_spg)
 
 plot_dt <- as_tibble(dat) %>%
@@ -103,7 +104,7 @@ label_x <- max(ANALYSIS_START + 5, ANALYSIS_END - 24)
 label_y <- 0.95 * max(plot_dt$Flow_spg)
 
 flow_label <- sprintf("Apr–Jul flow median ≈ %.1f MAF", flow_thr)
-swe_label <- sprintf("Apr 1st SWE median ≈ %.0f mm w.e.", swe_thr)
+swe_label <- sprintf("Apr 1st SWE median = %.0f mm w.e.", swe_thr)
 
 p_a <- ggplot() +
   geom_col(
@@ -358,7 +359,8 @@ fwrite(
   data.table(
     setting = c(
       "analysis_period",
-      "SWE_median_mm",
+      "SWE_classification_threshold_mm",
+      "SWE_classification_threshold_source",
       "Flow_median_MAF",
       "figure_width_in",
       "figure_height_in",
@@ -368,6 +370,7 @@ fwrite(
     value = c(
       paste0("WY", ANALYSIS_START, "-", ANALYSIS_END),
       format(swe_thr, digits = 15),
+      SWE_CLASSIFICATION_THRESHOLD_SOURCE,
       format(flow_thr, digits = 15),
       "8.6", "5.6", "600",
       "3-TimeSeries.r / 3-TimeSeries_with_boxplots.r"

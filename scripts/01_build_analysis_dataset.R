@@ -131,7 +131,7 @@ if (any(!is.finite(flow_analysis$Flow_spg))) {
   stop("Frozen IFF April-July target contains non-finite analysis values.")
 }
 expected_flow_status <- fifelse(
-  flow_analysis$wyears <= 2020L, "finalized", "provisional"
+  flow_analysis$wyears <= 2019L, "finalized", "provisional"
 )
 if (!identical(flow_analysis$flow_status_manuscript, expected_flow_status)) {
   stop("Frozen IFF flow-status convention does not match finalized/provisional rule.")

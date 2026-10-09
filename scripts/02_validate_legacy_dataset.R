@@ -29,29 +29,41 @@ if (length(missing)) {
 new <- as.data.table(readRDS(new_file))
 legacy <- as.data.table(readRDS(legacy_file))
 
-new <- new[get(YEAR_COL) %in% ANALYSIS_YEARS]
-legacy <- legacy[get(YEAR_COL) %in% ANALYSIS_YEARS]
-setorderv(new, YEAR_COL)
-setorderv(legacy, YEAR_COL)
+legacy_years <- sort(unique(as.integer(legacy[[YEAR_COL]])))
+new_years <- sort(unique(as.integer(new[[YEAR_COL]])))
+overlap_years <- intersect(new_years, legacy_years)
 
-if (!identical(new[[YEAR_COL]], legacy[[YEAR_COL]])) {
-  stop("New and legacy datasets do not contain identical analysis years.")
+if (!length(overlap_years)) {
+  stop("New and legacy datasets have no overlapping water years.")
 }
+
+new_overlap <- new[get(YEAR_COL) %in% overlap_years]
+legacy_overlap <- legacy[get(YEAR_COL) %in% overlap_years]
+setorderv(new_overlap, YEAR_COL)
+setorderv(legacy_overlap, YEAR_COL)
+
+if (!identical(new_overlap[[YEAR_COL]], legacy_overlap[[YEAR_COL]])) {
+  stop("New and legacy overlap periods do not contain identical years.")
+}
+
+extension_years <- setdiff(new_years, legacy_years)
+new_extension <- new[get(YEAR_COL) %in% extension_years]
+setorderv(new_extension, YEAR_COL)
 
 common <- intersect(names(new), names(legacy))
 numeric_common <- common[
-  vapply(new[, ..common], is.numeric, logical(1)) &
-    vapply(legacy[, ..common], is.numeric, logical(1))
+  vapply(new_overlap[, ..common], is.numeric, logical(1)) &
+    vapply(legacy_overlap[, ..common], is.numeric, logical(1))
 ]
 numeric_common <- setdiff(numeric_common, YEAR_COL)
 
 comparison <- rbindlist(lapply(numeric_common, function(v) {
-  d <- new[[v]] - legacy[[v]]
+  d <- new_overlap[[v]] - legacy_overlap[[v]]
   data.table(
     variable = v,
     n = length(d),
-    n_nonfinite_new = sum(!is.finite(new[[v]])),
-    n_nonfinite_legacy = sum(!is.finite(legacy[[v]])),
+    n_nonfinite_new = sum(!is.finite(new_overlap[[v]])),
+    n_nonfinite_legacy = sum(!is.finite(legacy_overlap[[v]])),
     mean_abs_diff = mean(abs(d), na.rm = TRUE),
     max_abs_diff = max(abs(d), na.rm = TRUE),
     mean_signed_diff = mean(d, na.rm = TRUE),
@@ -84,8 +96,8 @@ classify_median <- function(dt) {
   )
 }
 
-c_new <- classify_median(new)
-c_old <- classify_median(legacy)
+c_new <- classify_median(new_overlap)
+c_old <- classify_median(legacy_overlap)
 
 class_compare <- merge(
   c_new$classes[, .(wyears, class_new = class)],
@@ -97,27 +109,30 @@ class_compare[, same_class := class_new == class_legacy]
 
 summary_qc <- data.table(
   check = c(
-    "row_count_match",
-    "year_vector_match",
+    "overlap_row_count",
+    "overlap_year_vector_match",
     "shared_numeric_variables",
     "SWE_median_abs_diff",
     "flow_median_abs_diff",
-    "classification_changes"
+    "classification_changes",
+    "new_extension_year_count"
   ),
   new_value = c(
-    nrow(new),
+    nrow(new_overlap),
     1,
     length(numeric_common),
     c_new$swe_median,
     c_new$flow_median,
-    class_compare[same_class != TRUE, .N]
+    class_compare[same_class != TRUE, .N],
+    length(extension_years)
   ),
   legacy_value = c(
-    nrow(legacy),
+    nrow(legacy_overlap),
     1,
     length(numeric_common),
     c_old$swe_median,
     c_old$flow_median,
+    0,
     0
   )
 )
@@ -140,10 +155,12 @@ fwrite(
 
 writeLines(
   capture.output({
-    cat("NEW DATASET\n")
-    str(new)
-    cat("\nLEGACY DATASET\n")
-    str(legacy)
+    cat("NEW DATASET — OVERLAP PERIOD\n")
+    str(new_overlap)
+    cat("\nLEGACY DATASET — OVERLAP PERIOD\n")
+    str(legacy_overlap)
+    cat("\nNEW DATASET — EXTENSION YEARS\n")
+    print(new_extension)
     cat("\nVARIABLE DIFFERENCES\n")
     print(comparison)
     cat("\nCLASSIFICATION DIFFERENCES\n")
@@ -152,7 +169,11 @@ writeLines(
   file.path(out_dir, "02_legacy_validation_report.txt")
 )
 
-cat("\nLegacy validation completed.\n")
+cat("\nLegacy validation completed over shared years ",
+    min(overlap_years), "-", max(overlap_years), ".\n", sep = "")
+cat("New extension years: ",
+    if (length(extension_years)) paste(extension_years, collapse = ", ") else "none",
+    "\n", sep = "")
 cat("Variables compared: ", length(numeric_common), "\n", sep = "")
 cat("Variables identical within 1e-10: ",
     comparison[identical_within_1e_10 == TRUE, .N], "/",

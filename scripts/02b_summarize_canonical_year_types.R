@@ -3,7 +3,7 @@
 #
 # Uses the final canonical analysis input and the team-approved classification rule:
 #   SWE split = 390 mm, anchored to the observed SNOTEL/NRCS April 1 SWE median;
-#   flow split = median April-July flow over the configured analysis period.
+#   flow split = median April-July flow over validated WY1950-2020.
 # This script is descriptive only; it does not alter the analysis dataset.
 # =============================================================================
 

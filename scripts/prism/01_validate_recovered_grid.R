@@ -38,12 +38,11 @@ if (anyNA(x$date)) stop("Unparseable dates in recovered PRISM grid.")
 
 date_counts <- x[, .N, by = date][order(date)]
 
-# The recovered archive contains two floating-point coordinate encodings that
-# differ by only ~1e-10 degrees. Use canonical rounded coordinate keys for
-# grid-cell identity rather than exact binary double equality.
-x <- canonicalize_prism_coords(x)
-assert_canonical_grid(x)
-cell_counts <- x[, .N, by = cell_key]
+# Assign stable cell IDs by within-month spatial rank and validate every
+# monthly geometry against the January 1920 reference grid.
+assign_prism_cell_ids(x)
+geometry_qc <- get_prism_geometry_qc(x)
+cell_counts <- x[, .N, by = cell_id]
 
 core_na <- data.table(
   variable = c("ppt", "tmin", "tmax"),
@@ -68,21 +67,23 @@ qc <- data.table(
     "expected_date_vector",
     "constant_cells_per_month",
     "expected_full_grid_cells",
-    "canonical_unique_grid_cells",
+    "ranked_unique_grid_cells",
     "each_cell_has_all_months",
+    "all_monthly_geometries_within_tolerance",
     "finite_core_climate"
   ),
   expected = c(
     PRISM_EXPECTED_MONTHS, 1L, 1L,
-    PRISM_EXPECTED_FULL_GRID_CELLS, PRISM_EXPECTED_FULL_GRID_CELLS, 1L, 0L
+    PRISM_EXPECTED_FULL_GRID_CELLS, PRISM_EXPECTED_FULL_GRID_CELLS, 1L, 1L, 0L
   ),
   actual = c(
     uniqueN(x$date),
     as.integer(identical(sort(unique(x$date)), PRISM_EXPECTED_DATES)),
     as.integer(uniqueN(date_counts$N) == 1L),
     if (nrow(date_counts)) date_counts$N[1] else NA_integer_,
-    uniqueN(x$cell_key),
+    uniqueN(x$cell_id),
     as.integer(all(cell_counts$N == PRISM_EXPECTED_MONTHS)),
+    as.integer(all(geometry_qc$pass)),
     sum(core_na$n_nonfinite)
   )
 )
@@ -90,6 +91,7 @@ qc[, pass := expected == actual]
 
 fwrite(qc, file.path(PRISM_AUDIT_DIR, "01_recovered_grid_hard_QC.csv"))
 fwrite(date_counts, file.path(PRISM_AUDIT_DIR, "01_recovered_grid_date_counts.csv"))
+fwrite(geometry_qc, file.path(PRISM_AUDIT_DIR, "01_recovered_grid_geometry_QC.csv"))
 fwrite(core_na, file.path(PRISM_AUDIT_DIR, "01_recovered_grid_core_nonfinite.csv"))
 if (nrow(pet_na)) {
   fwrite(pet_na, file.path(PRISM_AUDIT_DIR, "01_recovered_grid_pet_nonfinite_by_month.csv"))

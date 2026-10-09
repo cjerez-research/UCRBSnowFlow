@@ -33,17 +33,17 @@ x <- canonicalize_prism_coords(x)
 assert_canonical_grid(x)
 
 # Retain one representative physical coordinate per canonical cell while using
-# rounded keys for identity and all downstream joins.
+# the stable character key for identity and all downstream joins.
 cells <- x[
   ,
   .(
     lon = mean(lon),
     lat = mean(lat)
   ),
-  by = .(lon_key, lat_key)
+  by = cell_key
 ]
 
-setorder(cells, lat_key, lon_key)
+setorder(cells, lat, lon)
 cells[, cell_id := .I]
 
 high <- terra::rast(PRISM_HEADWATER_MASK_FILE)

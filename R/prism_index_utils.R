@@ -28,7 +28,7 @@ quiet_prism_call <- function(fun, ...) {
 
 calc_prism_cell_indices <- function(
   df,
-  expected_dates = PRISM_EXPECTED_DATES,
+  expected_dates = PRISM_INDEX_EXPECTED_DATES,
   start_date = PRISM_START_DATE
 ) {
   data.table::setorder(df, date)

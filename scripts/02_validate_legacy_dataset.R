@@ -42,8 +42,21 @@ legacy_overlap <- legacy[get(YEAR_COL) %in% overlap_years]
 setorderv(new_overlap, YEAR_COL)
 setorderv(legacy_overlap, YEAR_COL)
 
-if (!identical(new_overlap[[YEAR_COL]], legacy_overlap[[YEAR_COL]])) {
-  stop("New and legacy overlap periods do not contain identical years.")
+new_overlap_years <- as.integer(new_overlap[[YEAR_COL]])
+legacy_overlap_years <- as.integer(legacy_overlap[[YEAR_COL]])
+
+if (anyDuplicated(new_overlap_years) != 0L) {
+  stop("New dataset contains duplicate water years in the overlap period.")
+}
+if (anyDuplicated(legacy_overlap_years) != 0L) {
+  stop("Legacy dataset contains duplicate water years in the overlap period.")
+}
+if (!identical(new_overlap_years, legacy_overlap_years)) {
+  stop(
+    "New and legacy overlap periods do not contain identical years after integer coercion. ",
+    "New-only: ", paste(setdiff(new_overlap_years, legacy_overlap_years), collapse = ", "),
+    "; legacy-only: ", paste(setdiff(legacy_overlap_years, new_overlap_years), collapse = ", ")
+  )
 }
 
 extension_years <- setdiff(new_years, legacy_years)

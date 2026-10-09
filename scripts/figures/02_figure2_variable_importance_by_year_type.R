@@ -65,15 +65,15 @@ year_class <- as_tibble(dat) %>%
     snow_flow_group = factor(
       snow_flow_group,
       levels = c(
-        "High SWE–High flow",
+        "High SWE-High flow",
         "Paradox Dry",
-        "Low SWE–Low flow",
+        "Low SWE-Low flow",
         "Paradox Wet"
       ),
       labels = c(
-        "a) High SWE–High flow",
+        "a) High SWE-High flow",
         "b) Paradox Dry",
-        "c) Low SWE–Low flow",
+        "c) Low SWE-Low flow",
         "d) Paradox Wet"
       )
     )
@@ -158,11 +158,11 @@ predictor_levels <- c(
   "SWE_Ap1st"
 )
 predictor_labels <- c(
-  "Apr-Jun\nTmin",
-  "Apr-Jun\nTmax",
-  "Apr-Jun\nPCPN",
-  "Sept\nPDSI",
-  "Ap1st SWE"
+  "April-June\nTmin",
+  "April-June\nTmax",
+  "April-June\nPCPN",
+  "September\nPDSI",
+  "April 1 SWE"
 )
 
 plot_dt <- as_tibble(importance) %>%

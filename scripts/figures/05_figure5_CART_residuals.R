@@ -60,7 +60,7 @@ if (any(!is.finite(as.matrix(dat[, ..required])))) {
   stop("CART input contains non-finite required values.")
 }
 
-swe_thr <- median(dat$SWE_Ap1st)
+swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_thr <- median(dat$Flow_spg)
 
 cart_data <- as_tibble(dat) %>%

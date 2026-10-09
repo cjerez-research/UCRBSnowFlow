@@ -82,13 +82,16 @@ for (m_idx in seq_len(nrow(model_registry))) {
 
   for (ii in seq_len(nrow(fold_registry))) {
     fold_id <- fold_registry$fold_id[ii]
+    fold_key <- as.character(fold_id)
     held_out_wy <- fold_registry$held_out_wy[ii]
 
     train_years <- membership[
-      fold_id == ..fold_id & role == "TRAIN", target_wy
+      membership[["fold_id"]] == fold_key & role == "TRAIN",
+      target_wy
     ]
     test_years <- membership[
-      fold_id == ..fold_id & role == "TEST", target_wy
+      membership[["fold_id"]] == fold_key & role == "TEST",
+      target_wy
     ]
 
     if (length(test_years) != 1L ||

@@ -156,14 +156,18 @@ write or contaminate canonical chunk outputs.
 The manuscript extension to WY2026 is staged rather than activated silently.
 The recovered grid currently ends in October 2025. To extend it:
 
-1. download PRISM October 2025 through June 2026 using script 90;
+1. download PRISM December 2024 through June 2026 using script 90;
 2. run `07_extend_recovered_grid_to_2026.R`;
-3. require October 2025 overlap agreement with the recovered grid;
-4. require a complete 18,169-cell monthly grid through June 2026;
-5. only after the PRISM extension and the IFF flow-target import both pass QC,
+3. require stable December 2024 overlap agreement with the recovered grid;
+4. audit the expected revisions in January-October 2025;
+5. splice current official PRISM from January 2025 onward;
+6. require a complete 18,169-cell monthly grid through June 2026;
+7. only after the PRISM extension and the IFF flow-target import both pass QC,
    activate `PRISM_END_DATE = 2026-06-01` and `ANALYSIS_END = 2026`.
 
-October 2025 is re-extracted solely as an overlap/QC month. The appended
-extension begins in November 2025. For WY2026 the analysis uses September 2025
-antecedent drought state, October 2025-March 2026 headwater climate, and
-April-June 2026 full-UCRB climate.
+The recovered archive ended in October 2025 while calendar-year 2025 monthly
+grids were still moving through PRISM's rolling revision cycle. The canonical
+extension therefore retains the recovered archive through December 2024 and
+uses the current official archive for January 2025-June 2026. For WY2026 the
+analysis uses September 2025 antecedent drought state, October 2025-March 2026
+headwater climate, and April-June 2026 full-UCRB climate.

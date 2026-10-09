@@ -42,7 +42,10 @@ if (!all(c("cell_id", "headwater6500") %in% names(domains))) {
   stop("Spatial-domain table is malformed.")
 }
 
-assign_prism_cell_ids(x)
+assign_prism_cell_ids(
+  x,
+  expected_dates = PRISM_RECOVERED_EXPECTED_DATES
+)
 
 x[domains, on = "cell_id", headwater6500 := i.headwater6500]
 if (anyNA(x$headwater6500)) {
@@ -73,7 +76,7 @@ head <- x[
 
 monthly <- merge(full, head, by = "date", all = TRUE, sort = TRUE)
 
-if (!identical(monthly$date, PRISM_EXPECTED_DATES)) {
+if (!identical(monthly$date, PRISM_RECOVERED_EXPECTED_DATES)) {
   stop("Monthly climate aggregation has an incorrect date vector.")
 }
 if (uniqueN(monthly$n_cells_full) != 1L ||
@@ -81,10 +84,10 @@ if (uniqueN(monthly$n_cells_full) != 1L ||
   stop("Spatial cell count changes through time.")
 }
 
-saveRDS(monthly, PRISM_MONTHLY_CLIMATE_FILE)
+saveRDS(monthly, PRISM_MONTHLY_CLIMATE_BASE_FILE)
 fwrite(
   monthly,
-  sub("\\.rds$", ".csv", PRISM_MONTHLY_CLIMATE_FILE)
+  sub("\\.rds$", ".csv", PRISM_MONTHLY_CLIMATE_BASE_FILE)
 )
 
 qc <- data.table(
@@ -97,5 +100,5 @@ qc <- data.table(
 fwrite(qc, file.path(PRISM_AUDIT_DIR, "04_monthly_climate_domain_QC.csv"))
 
 cat("\nMonthly climate product written to:\n  ",
-    PRISM_MONTHLY_CLIMATE_FILE, "\n", sep = "")
+    PRISM_MONTHLY_CLIMATE_BASE_FILE, "\n", sep = "")
 print(qc)

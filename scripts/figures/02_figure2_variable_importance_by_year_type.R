@@ -50,7 +50,7 @@ dat <- dat[get(YEAR_COL) %in% ANALYSIS_YEARS]
 setorderv(dat, YEAR_COL)
 
 swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_thr <- median(dat$Flow_spg)
+flow_thr <- sps_flow_threshold(as.data.frame(dat))
 
 year_class <- as_tibble(dat) %>%
   transmute(

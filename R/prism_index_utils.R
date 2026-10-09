@@ -17,6 +17,15 @@ clip_prism_index_length <- function(z, n) {
   if (length(z) >= n) head(z, n) else c(rep(NA_real_, n - length(z)), z)
 }
 
+quiet_prism_call <- function(fun, ...) {
+  ans <- NULL
+  invisible(utils::capture.output(
+    ans <- suppressMessages(suppressWarnings(fun(...))),
+    type = "output"
+  ))
+  ans
+}
+
 calc_prism_cell_indices <- function(
   df,
   expected_dates = PRISM_EXPECTED_DATES,
@@ -62,12 +71,13 @@ calc_prism_cell_indices <- function(
   wb_ts  <- stats::ts(wb, start = start_vec, frequency = 12)
   pet_ts <- stats::ts(pet, start = start_vec, frequency = 12)
 
-  spi06 <- suppressWarnings(SPEI::spi(ppt_ts, 6, na.rm = TRUE)$fitted)
-  spi12 <- suppressWarnings(SPEI::spi(ppt_ts, 12, na.rm = TRUE)$fitted)
-  spei06 <- suppressWarnings(SPEI::spei(wb_ts, 6, na.rm = TRUE)$fitted)
-  spei12 <- suppressWarnings(SPEI::spei(wb_ts, 12, na.rm = TRUE)$fitted)
+  spi06 <- quiet_prism_call(SPEI::spi, ppt_ts, 6, na.rm = TRUE)$fitted
+  spi12 <- quiet_prism_call(SPEI::spi, ppt_ts, 12, na.rm = TRUE)$fitted
+  spei06 <- quiet_prism_call(SPEI::spei, wb_ts, 6, na.rm = TRUE)$fitted
+  spei12 <- quiet_prism_call(SPEI::spei, wb_ts, 12, na.rm = TRUE)$fitted
 
-  pd <- scPDSI::pdsi(
+  pd <- quiet_prism_call(
+    scPDSI::pdsi,
     P = ppt_ts,
     PE = pet_ts,
     start = as.integer(format(start_date, "%Y"))

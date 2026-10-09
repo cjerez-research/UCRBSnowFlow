@@ -77,9 +77,9 @@ sps_year_type <- function(swe, flow, swe_median, flow_median) {
 
 sps_four_class <- function(swe, flow, swe_median, flow_median) {
   dplyr::case_when(
-    swe >= swe_median & flow >= flow_median ~ "High SWE–High flow",
+    swe >= swe_median & flow >= flow_median ~ "High SWE-High flow",
     swe >= swe_median & flow < flow_median ~ "Paradox Dry",
-    swe < swe_median & flow < flow_median ~ "Low SWE–Low flow",
+    swe < swe_median & flow < flow_median ~ "Low SWE-Low flow",
     swe < swe_median & flow >= flow_median ~ "Paradox Wet",
     TRUE ~ NA_character_
   )

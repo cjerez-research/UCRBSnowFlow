@@ -29,8 +29,8 @@ if (!all(c("lon", "lat") %in% names(x))) {
   stop("Recovered PRISM grid must contain lon and lat.")
 }
 
-assign_prism_cell_ids(x)
-ref <- get_prism_reference_grid(x)
+grid_info <- assign_prism_cell_ids(x)
+ref <- grid_info$reference_grid
 
 cells <- ref[, .(
   cell_id,

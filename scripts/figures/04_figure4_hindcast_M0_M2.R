@@ -53,7 +53,7 @@ if (nrow(members) != expected_rows) {
   )
 }
 
-swe_thr <- median(dat$SWE_Ap1st)
+swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_thr <- median(dat$Flow_spg)
 
 year_class <- dat[, .(

@@ -9,7 +9,7 @@
 # Changes are intentionally limited to:
 #   * canonical WY1950-2026 input;
 #   * fixed 390-mm SWE threshold from the observed SNOTEL/NRCS median;
-#   * dynamically recomputed April-July flow median;
+#   * April-July flow threshold = median of validated WY1950-2020 reference;
 #   * updated snow-flow class membership and sample sizes.
 # =============================================================================
 
@@ -54,7 +54,7 @@ if (any(!is.finite(as.matrix(dat[, ..required])))) {
 }
 
 swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_thr <- median(dat$Flow_spg)
+flow_thr <- sps_flow_threshold(as.data.frame(dat))
 
 plot_dt <- as_tibble(dat) %>%
   mutate(
@@ -361,7 +361,7 @@ fwrite(
       "analysis_period",
       "SWE_classification_threshold_mm",
       "SWE_classification_threshold_source",
-      "Flow_median_MAF",
+      "Flow_classification_threshold_MAF",
       "figure_width_in",
       "figure_height_in",
       "dpi",

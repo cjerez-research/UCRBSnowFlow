@@ -37,15 +37,18 @@ if (any(!is.finite(x$ppt)) ||
   stop("Core PRISM grid contains non-finite climate values.")
 }
 
-domains <- fread(PRISM_SPATIAL_DOMAIN_FILE)
-if (!all(c("lon_key", "lat_key", "headwater6500") %in% names(domains))) {
+domains <- fread(
+  PRISM_SPATIAL_DOMAIN_FILE,
+  colClasses = c(cell_key = "character")
+)
+if (!all(c("cell_key", "headwater6500") %in% names(domains))) {
   stop("Spatial-domain table is malformed.")
 }
 
 x <- canonicalize_prism_coords(x)
 assert_canonical_grid(x)
 
-x[domains, on = .(lon_key, lat_key), headwater6500 := i.headwater6500]
+x[domains, on = "cell_key", headwater6500 := i.headwater6500]
 if (anyNA(x$headwater6500)) {
   stop("Some PRISM grid rows could not be assigned a canonical spatial domain.")
 }

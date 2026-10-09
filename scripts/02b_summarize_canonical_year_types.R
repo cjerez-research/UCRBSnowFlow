@@ -16,6 +16,7 @@ if (!file.exists("scripts/00_setup.R")) {
   stop("Run this script from the UCRBSnowFlow repository root.")
 }
 source("scripts/00_setup.R")
+source(file.path(repo_root, "R", "figure_style.R"))
 
 if (!file.exists(analysis_input_file)) {
   stop("Canonical analysis input not found: ", analysis_input_file)
@@ -30,7 +31,7 @@ if (!identical(as.integer(x[[YEAR_COL]]), as.integer(ANALYSIS_YEARS))) {
 }
 
 swe_threshold <- SWE_CLASSIFICATION_THRESHOLD_MM
-flow_median <- median(x$Flow_spg)
+flow_median <- sps_flow_threshold(as.data.frame(x))
 
 classes <- x[, .(
   wyears,
@@ -64,7 +65,7 @@ summary <- data.table(
     "analysis_end_wy",
     "n_years",
     "SWE_classification_threshold_mm",
-    "Flow_median_MAF",
+    "Flow_classification_threshold_MAF",
     "Paradox_Dry_n",
     "Paradox_Wet_n",
     "High_SWE_High_flow_n",
@@ -89,8 +90,16 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 fwrite(summary, file.path(out_dir, "02b_canonical_year_type_summary.csv"))
 fwrite(
   data.table(
-    setting = c("SWE_classification_threshold_source"),
-    value = c(SWE_CLASSIFICATION_THRESHOLD_SOURCE)
+    setting = c(
+      "SWE_classification_threshold_source",
+      "Flow_classification_reference_period",
+      "Flow_classification_threshold_source"
+    ),
+    value = c(
+      SWE_CLASSIFICATION_THRESHOLD_SOURCE,
+      paste0("WY", FLOW_CLASSIFICATION_REFERENCE_START, "-", FLOW_CLASSIFICATION_REFERENCE_END),
+      FLOW_CLASSIFICATION_THRESHOLD_SOURCE
+    )
   ),
   file.path(out_dir, "02b_canonical_year_type_settings.csv")
 )

@@ -148,7 +148,7 @@ p_a <- ggplot(
 # Panel b: subgroup RMSE improvement relative to M0
 # -----------------------------------------------------------------------------
 
-swe_thr <- median(dat$SWE_Ap1st)
+swe_thr <- SWE_CLASSIFICATION_THRESHOLD_MM
 flow_thr <- median(dat$Flow_spg)
 
 year_type <- dat[, .(

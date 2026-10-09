@@ -16,6 +16,7 @@ if (!file.exists("scripts/00_setup.R")) {
   stop("Run this script from the UCRBSnowFlow repository root.")
 }
 source("scripts/00_setup.R")
+source(file.path(repo_root, "R", "figure_style.R"))
 
 new_file <- analysis_input_file
 legacy_file <- file.path(repo_root, LEGACY_REFERENCE_FILE)
@@ -87,9 +88,11 @@ comparison <- rbindlist(lapply(numeric_common, function(v) {
 # Key manuscript classification thresholds.
 # SWE uses the fixed observed-SNOTEL median (390 mm) by team decision; flow
 # uses the median of the shared comparison period.
+flow_reference_threshold <- sps_flow_threshold(as.data.frame(new))
+
 classify_reference <- function(dt) {
   swe_med <- SWE_CLASSIFICATION_THRESHOLD_MM
-  flow_med <- median(dt$Flow_spg, na.rm = TRUE)
+  flow_med <- flow_reference_threshold
 
   out <- dt[, .(wyears, SWE_Ap1st, Flow_spg)]
   out[, class := fifelse(
@@ -128,7 +131,7 @@ summary_qc <- data.table(
     "overlap_year_vector_match",
     "shared_numeric_variables",
     "SWE_classification_threshold_mm",
-    "flow_median_abs_diff",
+    "Flow_classification_threshold_MAF",
     "classification_changes",
     "new_extension_year_count"
   ),

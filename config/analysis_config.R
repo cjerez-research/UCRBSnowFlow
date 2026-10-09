@@ -22,12 +22,12 @@ SWE_CLASSIFICATION_THRESHOLD_MM <- 390
 SWE_CLASSIFICATION_THRESHOLD_SOURCE <- "Observed SNOTEL/NRCS April 1 SWE median"
 
 # Team-approved April-July flow reference period for snow-flow classification.
-# WY1950-2020 are treated as the validated historical reference; WY2021-2026
-# are provisional extensions evaluated against, but do not redefine, this
+# WY1950-2019 are the finalized historical reference. WY2020-2026 are
+# provisional extensions evaluated against, but do not redefine, this
 # historical flow distribution.
 FLOW_CLASSIFICATION_REFERENCE_START <- 1950L
-FLOW_CLASSIFICATION_REFERENCE_END   <- 2020L
-FLOW_CLASSIFICATION_THRESHOLD_SOURCE <- "Median April-July naturalized flow over validated WY1950-2020"
+FLOW_CLASSIFICATION_REFERENCE_END   <- 2019L
+FLOW_CLASSIFICATION_THRESHOLD_SOURCE <- "Median April-July naturalized flow over finalized WY1950-2019"
 
 SOURCE_FLOW_FILE <- file.path(
   "data", "source_inputs",

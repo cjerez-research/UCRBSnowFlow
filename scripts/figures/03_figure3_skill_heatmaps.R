@@ -307,8 +307,8 @@ qc <- data.table(
     uniqueN(full_skill$model_id),
     uniqueN(as.character(delta$model_id)),
     uniqueN(as.character(delta$year_group)),
-    skill_long[!is.finite(value), ] %>% nrow(),
-    delta[!is.finite(rmse_perc), .N]
+    sum(!is.finite(skill_long$value)),
+    sum(!is.finite(delta$rmse_perc))
   )
 )
 qc[, pass := expected == actual]

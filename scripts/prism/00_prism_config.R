@@ -71,30 +71,20 @@ PRISM_FROM_SCRATCH_HEADWATER_MASK <- file.path(
   "ucrb_dem_high_4km_ge6500ft.tif"
 )
 
-# Staged extension for the WY2026 manuscript update. The active canonical
-# PRISM_END_DATE remains unchanged until this extension and the IFF flow target
-# both pass QC.
-# December 2024 is used as a stable overlap month. Current official PRISM
-# replaces all 2025 months because the recovered archive ended while those
-# months were still inside PRISM's rolling revision window.
-PRISM_EXTENSION_OVERLAP_DATE <- as.Date("2024-12-01")
-PRISM_EXTENSION_REPLACE_START_DATE <- as.Date("2025-01-01")
+# WY2026 climate extension. The historical drought indices remain anchored to
+# the recovered grid through Sep/Oct-2025; current official PRISM is used for
+# the WY2026 meteorological forcing from Oct-2025 through Jun-2026.
+PRISM_EXTENSION_START_DATE <- as.Date("2025-10-01")
 PRISM_EXTENSION_END_DATE <- as.Date("2026-06-01")
 PRISM_EXTENSION_DATES <- seq(
-  PRISM_EXTENSION_OVERLAP_DATE,
+  PRISM_EXTENSION_START_DATE,
   PRISM_EXTENSION_END_DATE,
   by = "month"
 )
-PRISM_EXTENSION_VALUE_TOLERANCE <- 1e-4
 
 PRISM_EXTENSION_GRID_FILE <- file.path(
   PRISM_CACHE_DERIVED,
   "PRISM_UCRB_grid_extension_2025-10_2026-06.rds"
-)
-
-PRISM_EXTENDED_GRID_FILE <- file.path(
-  PRISM_CACHE_DERIVED,
-  "PRISM_UCRB_grid_full_vars_1920-01_2026-06.rds"
 )
 
 PRISM_DERIVED_DIR <- file.path(derived_dir, "prism")
@@ -105,9 +95,19 @@ PRISM_SPATIAL_DOMAIN_FILE <- file.path(
   "PRISM_UCRB_grid_cells_spatial_domains.csv"
 )
 
-PRISM_MONTHLY_CLIMATE_FILE <- file.path(
+PRISM_MONTHLY_CLIMATE_BASE_FILE <- file.path(
   PRISM_DERIVED_DIR,
   "PRISM_UCRB_monthly_climate_full_and_headwaters_1920_2025.rds"
+)
+
+PRISM_MONTHLY_CLIMATE_EXTENSION_FILE <- file.path(
+  PRISM_DERIVED_DIR,
+  "PRISM_UCRB_monthly_climate_extension_2025-10_2026-06.rds"
+)
+
+PRISM_MONTHLY_CLIMATE_FILE <- file.path(
+  PRISM_DERIVED_DIR,
+  "PRISM_UCRB_monthly_climate_full_and_headwaters_1920_2026.rds"
 )
 
 PRISM_MONTHLY_GRID_INDEX_FILE <- file.path(
@@ -119,6 +119,15 @@ PRISM_CANONICAL_FILE <- file.path(repo_root, SOURCE_PRISM_FILE)
 
 PRISM_EXPECTED_DATES <- seq(PRISM_START_DATE, PRISM_END_DATE, by = "month")
 PRISM_EXPECTED_MONTHS <- length(PRISM_EXPECTED_DATES)
+
+PRISM_RECOVERED_EXPECTED_DATES <- seq(
+  PRISM_START_DATE, PRISM_RECOVERED_END_DATE, by = "month"
+)
+PRISM_RECOVERED_EXPECTED_MONTHS <- length(PRISM_RECOVERED_EXPECTED_DATES)
+
+PRISM_INDEX_EXPECTED_DATES <- seq(
+  PRISM_START_DATE, PRISM_INDEX_END_DATE, by = "month"
+)
 
 PRISM_INDEX_CHUNK_SIZE <- as.integer(
   Sys.getenv("UCRBSNOWFLOW_PRISM_CHUNK_SIZE", unset = "250")

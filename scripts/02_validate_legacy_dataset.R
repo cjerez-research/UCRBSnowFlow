@@ -84,9 +84,11 @@ comparison <- rbindlist(lapply(numeric_common, function(v) {
   )
 }))
 
-# Key manuscript medians and median-split classifications.
-classify_median <- function(dt) {
-  swe_med <- median(dt$SWE_Ap1st, na.rm = TRUE)
+# Key manuscript classification thresholds.
+# SWE uses the fixed observed-SNOTEL median (390 mm) by team decision; flow
+# uses the median of the shared comparison period.
+classify_reference <- function(dt) {
+  swe_med <- SWE_CLASSIFICATION_THRESHOLD_MM
   flow_med <- median(dt$Flow_spg, na.rm = TRUE)
 
   out <- dt[, .(wyears, SWE_Ap1st, Flow_spg)]
@@ -109,8 +111,8 @@ classify_median <- function(dt) {
   )
 }
 
-c_new <- classify_median(new_overlap)
-c_old <- classify_median(legacy_overlap)
+c_new <- classify_reference(new_overlap)
+c_old <- classify_reference(legacy_overlap)
 
 class_compare <- merge(
   c_new$classes[, .(wyears, class_new = class)],
@@ -125,7 +127,7 @@ summary_qc <- data.table(
     "overlap_row_count",
     "overlap_year_vector_match",
     "shared_numeric_variables",
-    "SWE_median_abs_diff",
+    "SWE_classification_threshold_mm",
     "flow_median_abs_diff",
     "classification_changes",
     "new_extension_year_count"

@@ -45,6 +45,9 @@ vars <- c("ppt", "tmin", "tmax")
 base_url <- "https://data.prism.oregonstate.edu/time_series/us/an/4km"
 
 download_one <- function(var, date) {
+  # Scalar Date values can lose their class when iterated in a base-R for loop.
+  # Re-coerce defensively before calling format().
+  date <- as.Date(date, origin = "1970-01-01")
   y <- format(date, "%Y")
   ym <- format(date, "%Y%m")
 
@@ -88,7 +91,9 @@ download_one <- function(var, date) {
 
 for (var in vars) {
   cat("\n=== ", var, " ===\n", sep = "")
-  for (d in dates) download_one(var, d)
+  for (i in seq_along(dates)) {
+    download_one(var, dates[i])
+  }
 }
 
 manifest <- do.call(

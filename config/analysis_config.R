@@ -38,12 +38,12 @@ SOURCE_SWE_FILE <- file.path(
 
 LEGACY_REFERENCE_FILE <- file.path(
   "data", "legacy_reference",
-  "SPS_ForecastData_1950_2026.rds"
+  "SPS_ForecastData_1950_2024.rds"
 )
 
 ANALYSIS_INPUT_FILE <- file.path(
   "data", "analysis_inputs",
-  "SPS_ForecastData_1950_2024.rds"
+  "SPS_ForecastData_1950_2026.rds"
 )
 
 MODEL_IDS <- paste0("M", 0:5)

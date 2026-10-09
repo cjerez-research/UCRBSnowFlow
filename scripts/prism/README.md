@@ -136,3 +136,9 @@ are far below that tolerance and many orders of magnitude smaller than the
 approximately 4-km PRISM spacing. This rank-and-validate approach is stable
 across the two numeric encodings and also fails loudly if a month ever contains
 a genuinely shifted, duplicated, or missing grid cell.
+
+
+Implementation note: `assign_prism_cell_ids()` modifies the data.table
+`cell_id` column by reference and returns the reference-grid geometry and
+monthly geometry QC explicitly. The workflow does not rely on custom R object
+attributes persisting across function scope.

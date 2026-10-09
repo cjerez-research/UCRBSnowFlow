@@ -179,7 +179,7 @@ p_ts <- ggplot() +
   ) +
   labs(
     x = NULL,
-    y = "Hindcast Apr–Jul Flow (MAF)"
+    y = "Hindcast April-July flow (MAF)"
   ) +
   sps_theme(11) +
   theme(
@@ -259,8 +259,8 @@ p_scatter <- ggplot(
   ) +
   coord_equal() +
   labs(
-    x = "Observed Apr–Jul Flow (MAF)",
-    y = "Ensemble median Apr–Jul Flow (MAF)"
+    x = "Observed April-July flow (MAF)",
+    y = "Ensemble median April-July flow (MAF)"
   ) +
   sps_theme(11) +
   theme(

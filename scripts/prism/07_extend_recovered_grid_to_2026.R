@@ -43,6 +43,7 @@ ucrb_sf <- sf::st_transform(ucrb_sf, "EPSG:4326")
 ucrb_v <- terra::vect(ucrb_sf)
 
 extract_month <- function(var, date) {
+  date <- as.Date(date, origin = "1970-01-01")
   y  <- format(date, "%Y")
   ym <- format(date, "%Y%m")
   zip_file <- file.path(
@@ -122,7 +123,8 @@ extract_month <- function(var, date) {
 
 cat("\nExtracting PRISM overlap + WY2026 extension months...\n")
 
-monthly <- lapply(dates, function(d) {
+monthly <- lapply(seq_along(dates), function(i) {
+  d <- dates[i]
   pieces <- lapply(vars, extract_month, date = d)
   names(pieces) <- vars
 

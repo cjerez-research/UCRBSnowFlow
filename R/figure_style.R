@@ -42,28 +42,23 @@ sps_theme <- function(base_size = 13) {
       panel.spacing.x = grid::unit(1, "lines"),
       legend.position = "bottom",
       legend.key.size = grid::unit(0.8, "cm"),
-      legend.key.height = grid::unit(0.5, "cm"),
-      legend.key.width = grid::unit(0.5, "cm"),
+      legend.key.height = grid::unit(0.3, "cm"),
+      legend.key.width = grid::unit(0.8, "cm"),
       legend.background = ggplot2::element_blank(),
       legend.title = ggplot2::element_text(
         size = 0.8 * base_size, face = "bold", vjust = 0.8, hjust = 0.5
       ),
       legend.text = ggplot2::element_text(size = 0.8 * base_size),
       panel.border = ggplot2::element_rect(
-        color = "black", fill = NA, linewidth = 0.3
-      ),
+        color = "black", fill = NA, linewidth = 0.3),
       panel.grid.minor.x = ggplot2::element_line(
-        color = "#bdbdbd", linetype = "dashed", linewidth = 0.1
-      ),
+        color = "#bdbdbd", linetype = "dashed", linewidth = 0.1),
       panel.grid.minor.y = ggplot2::element_line(
-        color = "#bdbdbd", linetype = "dashed", linewidth = 0.1
-      ),
+        color = "#bdbdbd", linetype = "dashed", linewidth = 0.1),
       panel.grid.major.x = ggplot2::element_line(
-        color = "#969696", linetype = "dashed", linewidth = 0.1
-      ),
+        color = "#969696", linetype = "dashed", linewidth = 0.1),
       panel.grid.major.y = ggplot2::element_line(
-        color = "#969696", linetype = "dashed", linewidth = 0.1
-      )
+        color = "#969696", linetype = "dashed", linewidth = 0.1)
     )
 }
 

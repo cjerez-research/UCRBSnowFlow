@@ -193,196 +193,215 @@ predictor_labels <- c(
   "Tmin_spg" = "April-June Tmin"
 )
 
+# Fixed predictor rows across all four panels. This reproduces the approved
+# Figure 2 structure: predictor labels appear once, on the left, and every
+# model is aligned to the same hydroclimatic hierarchy.
+predictor_order <- c(
+  "SWE_Ap1st",
+  "PDSI_sept",
+  "PCPN_spg",
+  "Tmax_spg",
+  "Tmin_spg"
+)
+
+predictor_positions <- data.table(
+  predictor = predictor_order,
+  y_base = rev(seq_along(predictor_order))
+)
+
+plot_dt <- merge(
+  copy(summary_dt),
+  predictor_positions,
+  by = "predictor",
+  all.x = TRUE,
+  sort = FALSE
+)
+
+if (anyNA(plot_dt$y_base)) {
+  stop("Unexpected predictor encountered in Figure 2.")
+}
+
+plot_dt[
+  ,
+  y_plot := y_base + fifelse(algorithm == "RF", 0.11, -0.11)
+]
+
+plot_dt[, model_id := factor(model_id, levels = model_ids)]
+plot_dt[, algorithm := factor(algorithm, levels = c("RF", "GBM"))]
+
 algorithm_colors <- c(
   "RF" = "#009E73",
   "GBM" = "#CC79A7"
 )
 
+# Open symbols keep the interval visible through the median marker.
 algorithm_shapes <- c(
-  "RF" = 16,
-  "GBM" = 15
+  "RF" = 1,
+  "GBM" = 0
 )
 
 panel_titles <- c(
-  "M0" = "a) M0: SWE only",
-  "M1" = "b) M1: + September PDSI",
-  "M2" = "c) M2: + April-June PCPN",
-  "M3" = "d) M3: + April-June temperature"
+  "M0" = "a) M0\nSWE only",
+  "M1" = "b) M1\n+ September PDSI",
+  "M2" = "c) M2\n+ April-June PCPN",
+  "M3" = "d) M3\n+ April-June temperature"
 )
 
+# Interval lengths are saved and printed because LOYO importance is extremely
+# stable for some predictor/model combinations. In those cases, an interval can
+# genuinely be shorter than the plotting symbol.
+plot_dt[, p05_p95_width := p95 - p05]
+plot_dt[, iqr_width := q75 - q25]
+
 # -----------------------------------------------------------------------------
-# Panel builder
+# Figure
 # -----------------------------------------------------------------------------
 
-make_panel <- function(model_name) {
+p <- ggplot(plot_dt) +
 
-  panel_dt <- copy(summary_dt[model_id == model_name])
+  # P05-P95: thin horizontal interval.
+  geom_segment(
+    aes(
+      x = p05,
+      xend = p95,
+      y = y_plot,
+      yend = y_plot,
+      color = algorithm
+    ),
+    linewidth = 0.75,
+    alpha = 0.90,
+    lineend = "round"
+  ) +
 
-  predictor_order <- predictors_for_model(registry, model_name)
+  # Small end caps make even short P05-P95 ranges visible.
+  geom_segment(
+    aes(
+      x = p05,
+      xend = p05,
+      y = y_plot - 0.035,
+      yend = y_plot + 0.035,
+      color = algorithm
+    ),
+    linewidth = 0.60,
+    alpha = 0.90
+  ) +
 
-  # Registry order already follows the hierarchy. Assign descending y positions
-  # so April 1 SWE appears at the top and newly added predictors appear below.
-  pos_dt <- data.table(
-    predictor = predictor_order,
-    y_base = rev(seq_along(predictor_order))
-  )
+  geom_segment(
+    aes(
+      x = p95,
+      xend = p95,
+      y = y_plot - 0.035,
+      yend = y_plot + 0.035,
+      color = algorithm
+    ),
+    linewidth = 0.60,
+    alpha = 0.90
+  ) +
 
-  panel_dt <- merge(
-    panel_dt,
-    pos_dt,
-    by = "predictor",
-    all.x = TRUE,
-    sort = FALSE
-  )
+  # P25-P75: thick central interval.
+  geom_segment(
+    aes(
+      x = q25,
+      xend = q75,
+      y = y_plot,
+      yend = y_plot,
+      color = algorithm
+    ),
+    linewidth = 2.30,
+    alpha = 1,
+    lineend = "round"
+  ) +
 
-  panel_dt[
-    ,
-    y_plot := y_base + fifelse(algorithm == "RF", 0.11, -0.11)
-  ]
+  # Median: small open symbol so the interval remains visible.
+  geom_point(
+    aes(
+      x = median,
+      y = y_plot,
+      color = algorithm,
+      shape = algorithm
+    ),
+    size = 2.15,
+    stroke = 0.75
+  ) +
 
-  y_axis <- pos_dt[order(y_base)]
+  facet_grid(
+    cols = vars(model_id),
+    scales = "fixed",
+    labeller = as_labeller(panel_titles)
+  ) +
 
-  p <- ggplot(panel_dt) +
+  scale_x_continuous(
+    name = "Normalized variable importance (%)",
+    limits = c(0, 100),
+    breaks = seq(0, 100, 25),
+    expand = expansion(mult = c(0.01, 0.03))
+  ) +
 
-    # P05-P95
-    geom_segment(
-      aes(
-        x = p05,
-        xend = p95,
-        y = y_plot,
-        yend = y_plot,
-        color = algorithm
-      ),
-      linewidth = 0.75,
-      alpha = 0.85,
-      lineend = "round"
-    ) +
+  scale_y_continuous(
+    name = NULL,
+    breaks = predictor_positions$y_base,
+    labels = predictor_labels[predictor_positions$predictor],
+    limits = c(0.55, 5.45),
+    expand = expansion(mult = c(0, 0))
+  ) +
 
-    # P25-P75
-    geom_segment(
-      aes(
-        x = q25,
-        xend = q75,
-        y = y_plot,
-        yend = y_plot,
-        color = algorithm
-      ),
-      linewidth = 2.6,
-      alpha = 1,
-      lineend = "round"
-    ) +
+  scale_color_manual(
+    name = "Algorithm",
+    values = algorithm_colors,
+    breaks = c("RF", "GBM")
+  ) +
 
-    # Median
-    geom_point(
-      aes(
-        x = median,
-        y = y_plot,
-        color = algorithm,
-        shape = algorithm
-      ),
-      size = 2.8,
-      stroke = 0.25
-    ) +
+  scale_shape_manual(
+    name = "Algorithm",
+    values = algorithm_shapes,
+    breaks = c("RF", "GBM")
+  ) +
 
-    scale_x_continuous(
-      name = "Normalized variable importance (%)",
-      limits = c(0, 100),
-      breaks = seq(0, 100, 25),
-      expand = expansion(mult = c(0.01, 0.03))
-    ) +
+  sps_theme(10.5) +
 
-    scale_y_continuous(
-      name = NULL,
-      breaks = y_axis$y_base,
-      labels = predictor_labels[y_axis$predictor],
-      limits = c(
-        min(pos_dt$y_base) - 0.45,
-        max(pos_dt$y_base) + 0.45
-      ),
-      expand = expansion(mult = c(0, 0))
-    ) +
+  theme(
+    strip.background = element_blank(),
+    strip.text = element_text(
+      face = "bold",
+      size = 10.5,
+      hjust = 0
+    ),
+    axis.title.x = element_text(
+      size = 10.5,
+      face = "bold"
+    ),
+    axis.text.x = element_text(
+      size = 9,
+      color = "black"
+    ),
+    axis.text.y = element_text(
+      size = 9.5,
+      color = "black"
+    ),
+    panel.spacing.x = unit(0.75, "lines"),
+    legend.position = "bottom",
+    legend.direction = "horizontal",
+    legend.title = element_text(
+      size = 9.5,
+      face = "bold"
+    ),
+    legend.text = element_text(size = 9.5),
+    legend.key.width = unit(0.7, "cm"),
+    legend.key.height = unit(0.35, "cm"),
+    plot.margin = margin(5, 6, 1, 6)
+  ) +
 
-    scale_color_manual(
-      name = "Algorithm",
-      values = algorithm_colors,
-      breaks = c("RF", "GBM")
-    ) +
-
-    scale_shape_manual(
-      name = "Algorithm",
-      values = algorithm_shapes,
-      breaks = c("RF", "GBM")
-    ) +
-
-    labs(
-      title = panel_titles[[model_name]]
-    ) +
-
-    sps_theme(10.5) +
-
-    theme(
-      plot.title = element_text(
-        hjust = 0,
-        face = "bold",
-        size = 10.5
-      ),
-      axis.title.x = element_text(
-        size = 10,
-        face = "bold"
-      ),
-      axis.text.x = element_text(
-        size = 8.8,
-        color = "black"
-      ),
-      axis.text.y = element_text(
-        size = 9.5,
-        color = "black"
-      ),
-      legend.position = "bottom",
-      legend.direction = "horizontal",
-      legend.title = element_text(
-        size = 9.5,
-        face = "bold"
-      ),
-      legend.text = element_text(size = 9.5),
-      legend.key.width = unit(0.65, "cm"),
-      legend.key.height = unit(0.35, "cm"),
-      plot.margin = margin(5, 7, 2, 7)
-    ) +
-
-    guides(
-      color = guide_legend(
-        order = 1,
-        nrow = 1,
-        override.aes = list(linewidth = 1.3, alpha = 1)
-      ),
-      shape = guide_legend(
-        order = 1,
-        nrow = 1
-      )
+  guides(
+    color = guide_legend(
+      order = 1,
+      nrow = 1,
+      override.aes = list(linewidth = 1.5, alpha = 1)
+    ),
+    shape = guide_legend(
+      order = 1,
+      nrow = 1
     )
-
-  p
-}
-
-p0 <- make_panel("M0")
-p1 <- make_panel("M1")
-p2 <- make_panel("M2")
-p3 <- make_panel("M3")
-
-# Equal panel widths are intentional. M0 has only one predictor, but the panel
-# should not collapse relative to M1-M3.
-fig <- ggpubr::ggarrange(
-  p0,
-  p1,
-  p2,
-  p3,
-  ncol = 4,
-  align = "hv",
-  common.legend = TRUE,
-  legend = "bottom",
-  widths = c(1, 1, 1, 1)
-)
+  )
 
 figure_file <- file.path(
   out_dir,
@@ -394,9 +413,9 @@ figure_file <- file.path(
 
 ggsave(
   filename = figure_file,
-  plot = fig,
-  width = 12.0,
-  height = 4.0,
+  plot = p,
+  width = 8.6,
+  height = 3.6,
   units = "in",
   dpi = 600,
   bg = "white"
@@ -490,7 +509,9 @@ fwrite(
       q25,
       median,
       q75,
-      p95
+      p95,
+      p05_p95_width = p95 - p05,
+      iqr_width = q75 - q25
     )
   ],
   file.path(aud_dir, "Figure2_global_importance_summary.csv")
@@ -518,7 +539,7 @@ fwrite(
       "P05-P95 across LOYO folds",
       "P25-P75 across LOYO folds",
       "Median across LOYO folds",
-      "RF and GBM vertically offset within predictor row",
+      "RF and GBM vertically offset within predictor row; open symbols preserve intervals",
       "Global LOYO model-stability diagnostic; not class-specific attribution"
     )
   ),
@@ -562,7 +583,9 @@ print(
       q25,
       q75,
       p05,
-      p95
+      p95,
+      p05_p95_width = p95 - p05,
+      iqr_width = q75 - q25
     )
   ]
 )

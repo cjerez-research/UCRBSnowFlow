@@ -153,7 +153,9 @@ panel_a <- ggplot(dry_summary, aes(x = year_f)) +
   
   geom_point(aes(y = observed_maf,fill = covered_90),
     shape = 21, size = 2.2, stroke = 0.65, color = "black" ) +
+  
   facet_wrap(~ model_id, ncol = 3) +
+  
   scale_fill_manual(
     name = "Observed flow", values = c("FALSE" = "white", "TRUE" = SPS_OBS ),
     breaks = c(FALSE, TRUE),
@@ -162,7 +164,7 @@ panel_a <- ggplot(dry_summary, aes(x = year_f)) +
     x = NULL,
     y = "April-July flow (MAF)"
   ) +
-  theme_bw(base_size = 9.5) +
+  theme_bw(base_size = 11) +
   theme(
     axis.text.x = element_text(angle = 45, hjust = 1, size = 7.5),
     axis.text.y = element_text(size = 8.5),

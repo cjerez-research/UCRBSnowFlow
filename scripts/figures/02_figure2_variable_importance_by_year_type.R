@@ -195,14 +195,13 @@ facet_labeller <- setNames(
 
 p <- ggplot(
   plot_dt,
-  aes(x = predictor, y = importance, color = model_id, fill = model_id)
-) +
+  aes(x = predictor, y = importance, color = model_id, fill = model_id)) +
   geom_boxplot(
     aes(group = interaction(predictor, model_id)),
-    width = 1,
+    # width = 1,
     outlier.shape = NA,
     staplewidth = 0.7,
-    linewidth = 0.25,
+    linewidth = 0.2,
     alpha = 0.70,
     position = position_dodge2(width = 0.75, preserve = "single")
   ) +
@@ -249,11 +248,11 @@ p <- ggplot(
     axis.title.y = element_text(size = 10, face = "plain"),
     legend.position = "bottom",
     legend.direction = "horizontal",
-    legend.key.size = unit(1, "cm"),
+    # legend.key.size = unit(1, "cm"),
     legend.key.height = unit(0.6, "cm"),
-    legend.key.width = unit(1, "cm"),
-    legend.margin = margin(t = -4, unit = "pt"),
-    legend.box.margin = margin(t = -6, unit = "pt"),
+    legend.key.width = unit(1.4, "cm"),
+    # legend.margin = margin(t = -4, unit = "pt"),
+    # legend.box.margin = margin(t = -6, unit = "pt"),
     strip.background = element_blank(),
     strip.text = element_text(face = "bold", hjust = 0),
     plot.margin = margin(5, 5, 0, 5)

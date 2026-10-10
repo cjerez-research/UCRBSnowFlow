@@ -100,7 +100,7 @@ year_colors <- c(
 last_decade <- floor(ANALYSIS_END / 10) * 10
 x_breaks <- seq(ANALYSIS_START, last_decade, by = 10)
 
-label_x <- max(ANALYSIS_START + 5, ANALYSIS_END - 24)
+label_x <- max(ANALYSIS_START + 5, ANALYSIS_END - 28)
 label_y <- 0.95 * max(plot_dt$Flow_spg)
 
 flow_label <- sprintf("April-July flow threshold ≈ %.1f MAF", flow_thr)
@@ -137,7 +137,7 @@ p_a <- ggplot() +
   ) +
   scale_x_continuous(
     breaks = x_breaks,
-    limits = c(ANALYSIS_START - 4, ANALYSIS_END + 5),
+    limits = c(ANALYSIS_START - 1, ANALYSIS_END + 1),
     expand = expansion(mult = c(0, 0))
   ) +
   annotate(
@@ -158,7 +158,7 @@ p_a <- ggplot() +
     x = NULL,
     title = "a)  April 1 SWE and April-July flow"
   ) +
-  sps_theme(13) +
+  sps_theme(12) +
   theme(
     plot.title = element_text(hjust = 0),
     axis.ticks.x.top = element_blank(),
@@ -296,7 +296,7 @@ p_be <- ggplot(
   ) +
   labs(x = NULL) +
   guides(fill = "none") +
-  sps_theme(13) +
+  sps_theme(12) +
   theme(
     axis.text.x = element_text(angle = 0, hjust = 0.5, vjust = 1),
     axis.text.y = element_text(angle = 0, hjust = 1),

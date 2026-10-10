@@ -148,24 +148,32 @@ dry_metrics <- dry_summary[
 # -----------------------------------------------------------------------------
 
 panel_a <- ggplot(
-  members_dry,
-  aes(x = year_f, y = prediction_maf)
+  dry_summary,
+  aes(x = year_f)
 ) +
-  geom_boxplot(
-    width = 0.55,
-    outlier.shape = NA,
-    fill = "grey45",
-    color = "grey45",
-    linewidth = 0.25
+  # Thin 5-95% ensemble interval.
+  geom_linerange(
+    aes(ymin = q05_maf, ymax = q95_maf),
+    linewidth = 0.45,
+    color = "grey55"
+  ) +
+  # Thick 25-75% ensemble interval.
+  geom_linerange(
+    aes(ymin = q25_maf, ymax = q75_maf),
+    linewidth = 4.2,
+    color = "grey40"
+  ) +
+  # White dash = ensemble median.
+  geom_linerange(
+    aes(ymin = q50_maf, ymax = q50_maf),
+    linewidth = 2.4,
+    color = "white"
   ) +
   geom_point(
-    data = dry_summary,
     aes(
-      x = year_f,
       y = observed_maf,
       fill = covered_90
     ),
-    inherit.aes = FALSE,
     shape = 21,
     size = 2.2,
     stroke = 0.65,

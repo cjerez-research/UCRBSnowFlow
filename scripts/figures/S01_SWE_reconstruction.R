@@ -1,16 +1,5 @@
 # SUPPLEMENTARY FIGURE S1 =======================================================
 # APRIL 1 SWE RECONSTRUCTION DIAGNOSTICS
-#
-# Reproduces the approved SPS figure:
-#   SWErecons_and_diags_1950_2025.png
-#
-# SPS source:
-#   0-SWE-reconstruction.r
-#
-# Only the canonical data period/results are updated. Panel structure, styling,
-# palette, and dimensions follow the approved figure.
-# =============================================================================
-
 rm(list = ls())
 gc()
 
@@ -240,7 +229,7 @@ diags <- ggpubr::ggarrange(
   p_qq,
   ncol = 3,
   labels = c("a)", "b)", "c)"),
-  font.label = list(size = 7, face = "bold")
+  font.label = list(size = 10, face = "bold")
 )
 
 fig <- ggpubr::ggarrange(
@@ -249,7 +238,7 @@ fig <- ggpubr::ggarrange(
   ncol = 1,
   heights = c(0.85, 0.95),
   labels = c("", "d)"),
-  font.label = list(size = 7, face = "bold")
+  font.label = list(size = 10, face = "bold")
 )
 
 figure_file <- file.path(

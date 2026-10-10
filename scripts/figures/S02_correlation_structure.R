@@ -43,14 +43,14 @@ if (length(missing)) {
 }
 
 var_labels <- c(
-  "April-July\nflow",
-  "April 1\nSWE",
-  "September\nSPI-12",
-  "September\nPDSI",
-  "October-March\nPCPN",
-  "April-June\nPCPN",
-  "April-June\nTmax",
-  "April-June\nTmin"
+  "April-July flow",
+  "April 1 SWE",
+  "September SPI-12",
+  "September PDSI",
+  "October-March PCPN",
+  "April-June PCPN",
+  "April-June Tmax",
+  "April-June Tmin"
 )
 
 mat <- cor(
@@ -76,8 +76,8 @@ text_size <- 11
 
 custom_theme <- theme_bw(base_size = text_size) +
   theme(
-    axis.text.x = element_text(size = 0.8 * text_size, hjust = 0.5, vjust = 0.5, angle = 90),
-    axis.text.y = element_text(size = 0.8 * text_size, hjust = 0.5, vjust = 0.5),
+    axis.text.x = element_text(size = 0.8 * text_size, hjust = 1, vjust = 1, angle = 60),
+    axis.text.y = element_text(size = 0.8 * text_size, hjust = 1, vjust = 0.5),
     axis.title = element_text(size = text_size, face = "bold"),
     plot.title = element_text(size = text_size, hjust = 0.5, face = "bold"),
     text = element_text(size = text_size),
@@ -117,7 +117,7 @@ figure_file <- file.path(
 ggsave(
   filename = figure_file,
   plot = p,
-  width = 4.2,
+  width = 4.6,
   height = 3.8,
   units = "in",
   dpi = 600,

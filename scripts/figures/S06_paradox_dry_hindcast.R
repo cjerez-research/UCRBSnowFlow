@@ -1,15 +1,8 @@
 # SUPPLEMENTARY FIGURE S6 =======================================================
 # HINDCAST PERFORMANCE DURING PARADOX DRY YEARS
-#
-# Reproduces the approved three-panel Supplementary Figure S6:
 #   a) M0-M5 ensemble distributions for each Paradox Dry year
 #   b) signed ensemble-median hindcast error
 #   c) mean absolute error and central 90% ensemble coverage
-#
-# No new figure design is introduced; the canonical WY1950-2026 ensemble,
-# snow-flow classification, and final M0-M5 model definitions are substituted
-# into the approved figure structure.
-# =============================================================================
 
 rm(list = ls())
 gc()
@@ -147,59 +140,31 @@ dry_metrics <- dry_summary[
 # a) Hindcast distributions during Paradox Dry years
 # -----------------------------------------------------------------------------
 
-panel_a <- ggplot(
-  dry_summary,
-  aes(x = year_f)
-) +
+panel_a <- ggplot(dry_summary, aes(x = year_f)) +
   # Thin 5-95% ensemble interval.
-  geom_linerange(
-    aes(ymin = q05_maf, ymax = q95_maf),
-    linewidth = 0.45,
-    color = "grey55"
-  ) +
+  geom_linerange(aes(ymin = q05_maf, ymax = q95_maf),
+    linewidth = 0.45, color = "grey55") +
   # Thick 25-75% ensemble interval.
-  geom_linerange(
-    aes(ymin = q25_maf, ymax = q75_maf),
-    linewidth = 4.2,
-    color = "grey40"
-  ) +
+  geom_linerange(aes(ymin = q25_maf, ymax = q75_maf),
+    linewidth = 4.2, color = "grey40" ) +
   # White dash = ensemble median.
-  geom_linerange(
-    aes(ymin = q50_maf, ymax = q50_maf),
-    linewidth = 2.4,
-    color = "white"
-  ) +
-  geom_point(
-    aes(
-      y = observed_maf,
-      fill = covered_90
-    ),
-    shape = 21,
-    size = 2.2,
-    stroke = 0.65,
-    color = "black"
-  ) +
+  geom_linerange(aes(ymin = q50_maf, ymax = q50_maf),
+    linewidth = 2.4,color = "white") +
+  
+  geom_point(aes(y = observed_maf,fill = covered_90),
+    shape = 21, size = 2.2, stroke = 0.65, color = "black" ) +
   facet_wrap(~ model_id, ncol = 3) +
   scale_fill_manual(
-    name = "Observed flow",
-    values = c(
-      "FALSE" = "white",
-      "TRUE" = SPS_OBS
-    ),
+    name = "Observed flow", values = c("FALSE" = "white", "TRUE" = SPS_OBS ),
     breaks = c(FALSE, TRUE),
-    labels = c(
-      "Outside 90% interval",
-      "Captured"
-    )
-  ) +
+    labels = c("Outside 90% interval", "Captured")) +
   labs(
     x = NULL,
     y = "April-July flow (MAF)",
     title = "a) Hindcast distributions during Paradox Dry years",
     subtitle = paste0(
       "Thick intervals show 25-75%; thin intervals show 5-95%; ",
-      "white dashes show ensemble medians; circles show observations"
-    )
+      "white dashes show ensemble medians; circles show observations")
   ) +
   theme_bw(base_size = 9.5) +
   theme(

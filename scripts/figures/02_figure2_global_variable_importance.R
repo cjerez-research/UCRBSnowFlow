@@ -1,20 +1,30 @@
 # FIGURE 02 ====================================================================
-# GLOBAL LOYO VARIABLE IMPORTANCE FOR THE M0-M3 MODEL HIERARCHY
+# ENSEMBLE-RELATIVE VARIABLE IMPORTANCE FOR THE M0-M3 MODEL HIERARCHY
 #
 # Purpose:
-#   Summarize which predictors each hierarchical model uses and how stable
-#   their normalized importance is across the 77 leave-one-year-out (LOYO)
-#   folds.
+#   Recover the approved Figure 2 visual grammar while using a defensible global
+#   importance summary for the final RF + GBM hierarchy.
+#
+# Calculation:
+#   1. Retain raw importance from every LOYO training fold.
+#   2. RF permutation importance: floor negative values at zero.
+#   3. Average raw importance across the 77 LOYO folds within
+#      algorithm x model x predictor.
+#   4. Normalize those fold-mean importances to sum to 100% within each
+#      algorithm x model.
+#   5. Because the final forecast gives RF and GBM equal weight, define the
+#      ensemble-relative importance as the 50/50 mean of the two normalized
+#      algorithm-specific values.
 #
 # Display:
-#   * point       = median normalized importance across LOYO folds
-#   * thick range = interquartile range (P25-P75)
-#   * thin range  = P05-P95
-#   * RF and GBM are vertically offset within each predictor row
+#   * point = equal-weight RF + GBM ensemble-relative importance
+#   * line  = range between RF and GBM normalized importance
+#   * color = model configuration (M0-M3), matching the approved SPS figure
 #
-# Interpretation:
-#   This is a global model-stability diagnostic. It is NOT stratified by the
-#   snow-flow class of the held-out year and should not be interpreted as
+# Important:
+#   The RF and GBM native importance measures are algorithm-specific and are
+#   not directly commensurate before normalization. The plotted quantity is a
+#   descriptive relative-importance index, not variance explained and not
 #   class-specific attribution.
 # =============================================================================
 
@@ -23,9 +33,7 @@ gc()
 
 suppressPackageStartupMessages({
   library(data.table)
-  library(dplyr)
   library(ggplot2)
-  library(ggpubr)
   library(grid)
 })
 
@@ -92,7 +100,7 @@ if (length(setdiff(gbm_required, names(gbm)))) {
   stop("GBM importance file has an unexpected schema.")
 }
 
-rf_norm <- rf[
+rf_raw <- rf[
   model_id %in% model_ids,
   .(
     model_id,
@@ -103,7 +111,7 @@ rf_norm <- rf[
   )
 ]
 
-gbm_norm <- gbm[
+gbm_raw <- gbm[
   model_id %in% model_ids,
   .(
     model_id,
@@ -114,76 +122,116 @@ gbm_norm <- gbm[
   )
 ]
 
-importance <- rbindlist(
-  list(rf_norm, gbm_norm),
+importance_raw <- rbindlist(
+  list(rf_raw, gbm_raw),
   use.names = TRUE
 )
 
-if (importance[, any(!is.finite(raw_importance))]) {
+if (importance_raw[, any(!is.finite(raw_importance))]) {
   stop("Figure 2 raw importance contains non-finite values.")
 }
 
-# Ranger permutation importance can be slightly negative for noise predictors.
-# To retain the approved 0-100 contribution scale, negative RF importance is
-# floored at zero before within-fold normalization. GBM relative influence is
-# already non-negative.
-importance[, importance_nonnegative := pmax(raw_importance, 0)]
-
-importance[
-  ,
-  normalization_sum := sum(importance_nonnegative),
-  by = .(algorithm, model_id, held_out_wy)
-]
-
-zero_cases <- importance[
-  normalization_sum <= 0,
-  unique(.SD),
-  .SDcols = c("algorithm", "model_id", "held_out_wy")
-]
-
-if (nrow(zero_cases)) {
-  print(zero_cases)
-  stop("At least one algorithm/model/fold has zero total non-negative importance.")
-}
-
-importance[
-  ,
-  importance := 100 * importance_nonnegative / normalization_sum
-]
-
-importance[, c("importance_nonnegative", "normalization_sum") := NULL]
-
-# Validate each model against the registered predictor set.
+# Validate model predictor sets before aggregation.
 for (m in model_ids) {
 
   expected_predictors <- predictors_for_model(registry, m)
-  observed_predictors <- sort(unique(importance[model_id == m, predictor]))
 
-  if (!setequal(expected_predictors, observed_predictors)) {
-    stop(
-      "Figure 2 predictor mismatch for ", m,
-      ". Expected: ", paste(expected_predictors, collapse = ", "),
-      "; observed: ", paste(observed_predictors, collapse = ", ")
-    )
+  for (alg in c("RF", "GBM")) {
+
+    observed_predictors <- sort(unique(
+      importance_raw[model_id == m & algorithm == alg, predictor]
+    ))
+
+    if (!setequal(expected_predictors, observed_predictors)) {
+      stop(
+        "Figure 2 predictor mismatch for ", m, " / ", alg,
+        ". Expected: ", paste(expected_predictors, collapse = ", "),
+        "; observed: ", paste(observed_predictors, collapse = ", ")
+      )
+    }
   }
 }
 
 # -----------------------------------------------------------------------------
-# LOYO summary
+# Aggregate first, normalize second
 # -----------------------------------------------------------------------------
 
-summary_dt <- importance[
+# Only RF can be negative. A positive composition is required before converting
+# the fold-mean importances to a 0-100 relative scale.
+importance_raw[
+  ,
+  importance_for_composition := fifelse(
+    algorithm == "RF",
+    pmax(raw_importance, 0),
+    raw_importance
+  )
+]
+
+negative_rf <- importance_raw[
+  algorithm == "RF" & raw_importance < 0,
+  .N
+]
+
+algorithm_summary <- importance_raw[
   ,
   .(
     n_folds = .N,
-    p05 = as.numeric(quantile(importance, 0.05, names = FALSE, type = 8)),
-    q25 = as.numeric(quantile(importance, 0.25, names = FALSE, type = 8)),
-    median = stats::median(importance),
-    q75 = as.numeric(quantile(importance, 0.75, names = FALSE, type = 8)),
-    p95 = as.numeric(quantile(importance, 0.95, names = FALSE, type = 8))
+    mean_raw_importance = mean(raw_importance),
+    median_raw_importance = stats::median(raw_importance),
+    mean_composition_importance = mean(importance_for_composition)
   ),
   by = .(algorithm, model_id, predictor)
 ]
+
+algorithm_summary[
+  ,
+  normalization_sum := sum(mean_composition_importance),
+  by = .(algorithm, model_id)
+]
+
+if (algorithm_summary[, any(!is.finite(normalization_sum) | normalization_sum <= 0)]) {
+  stop("Invalid Figure 2 normalization denominator.")
+}
+
+algorithm_summary[
+  ,
+  normalized_importance :=
+    100 * mean_composition_importance / normalization_sum
+]
+
+# Equal-weight RF + GBM consensus. RF and GBM remain available as the algorithm
+# endpoints shown by the horizontal range in the figure.
+wide <- dcast(
+  algorithm_summary,
+  model_id + predictor ~ algorithm,
+  value.var = "normalized_importance"
+)
+
+if (!all(c("RF", "GBM") %in% names(wide))) {
+  stop("Could not construct RF/GBM Figure 2 consensus.")
+}
+
+wide[
+  ,
+  `:=`(
+    ensemble_importance = 0.5 * RF + 0.5 * GBM,
+    algorithm_min = pmin(RF, GBM),
+    algorithm_max = pmax(RF, GBM),
+    algorithm_difference = abs(RF - GBM)
+  )
+]
+
+# -----------------------------------------------------------------------------
+# Plot positions and labels
+# -----------------------------------------------------------------------------
+
+predictor_order <- c(
+  "SWE_Ap1st",
+  "PDSI_sept",
+  "PCPN_spg",
+  "Tmax_spg",
+  "Tmin_spg"
+)
 
 predictor_labels <- c(
   "SWE_Ap1st" = "April 1 SWE",
@@ -193,65 +241,38 @@ predictor_labels <- c(
   "Tmin_spg" = "April-June Tmin"
 )
 
-# Fixed predictor rows across all four panels. This reproduces the approved
-# Figure 2 structure: predictor labels appear once, on the left, and every
-# model is aligned to the same hydroclimatic hierarchy.
-predictor_order <- c(
-  "SWE_Ap1st",
-  "PDSI_sept",
-  "PCPN_spg",
-  "Tmax_spg",
-  "Tmin_spg"
-)
-
 predictor_positions <- data.table(
   predictor = predictor_order,
   y_base = rev(seq_along(predictor_order))
 )
 
+model_offsets <- data.table(
+  model_id = model_ids,
+  y_offset = c(0.27, 0.09, -0.09, -0.27)
+)
+
 plot_dt <- merge(
-  copy(summary_dt),
+  wide,
   predictor_positions,
   by = "predictor",
   all.x = TRUE,
   sort = FALSE
 )
 
-if (anyNA(plot_dt$y_base)) {
-  stop("Unexpected predictor encountered in Figure 2.")
+plot_dt <- merge(
+  plot_dt,
+  model_offsets,
+  by = "model_id",
+  all.x = TRUE,
+  sort = FALSE
+)
+
+if (anyNA(plot_dt$y_base) || anyNA(plot_dt$y_offset)) {
+  stop("Unexpected predictor/model encountered in Figure 2.")
 }
 
-plot_dt[
-  ,
-  y_plot := y_base + fifelse(algorithm == "RF", 0.11, -0.11)
-]
-
+plot_dt[, y_plot := y_base + y_offset]
 plot_dt[, model_id := factor(model_id, levels = model_ids)]
-plot_dt[, algorithm := factor(algorithm, levels = c("RF", "GBM"))]
-
-algorithm_colors <- c(
-  "RF" = "#009E73",
-  "GBM" = "#CC79A7"
-)
-
-# Open symbols keep the interval visible through the median marker.
-algorithm_shapes <- c(
-  "RF" = 1,
-  "GBM" = 0
-)
-
-panel_titles <- c(
-  "M0" = "a) M0\nSWE only",
-  "M1" = "b) M1\n+ September PDSI",
-  "M2" = "c) M2\n+ April-June PCPN",
-  "M3" = "d) M3\n+ April-June temperature"
-)
-
-# Interval lengths are saved and printed because LOYO importance is extremely
-# stable for some predictor/model combinations. In those cases, an interval can
-# genuinely be shorter than the plotting symbol.
-plot_dt[, p05_p95_width := p95 - p05]
-plot_dt[, iqr_width := q75 - q25]
 
 # -----------------------------------------------------------------------------
 # Figure
@@ -259,82 +280,67 @@ plot_dt[, iqr_width := q75 - q25]
 
 p <- ggplot(plot_dt) +
 
-  # P05-P95: thin horizontal interval.
+  # RF-GBM span. This is algorithm sensitivity, not a confidence interval.
   geom_segment(
     aes(
-      x = p05,
-      xend = p95,
+      x = algorithm_min,
+      xend = algorithm_max,
       y = y_plot,
       yend = y_plot,
-      color = algorithm
+      color = model_id
     ),
-    linewidth = 0.75,
-    alpha = 0.90,
+    linewidth = 1.15,
+    alpha = 0.85,
     lineend = "round"
   ) +
 
-  # Small end caps make even short P05-P95 ranges visible.
+  # Small end caps identify the two algorithm-specific endpoints without adding
+  # a second legend that would compete with the approved configuration legend.
   geom_segment(
     aes(
-      x = p05,
-      xend = p05,
+      x = algorithm_min,
+      xend = algorithm_min,
       y = y_plot - 0.035,
       yend = y_plot + 0.035,
-      color = algorithm
+      color = model_id
     ),
-    linewidth = 0.60,
+    linewidth = 0.65,
     alpha = 0.90
   ) +
 
   geom_segment(
     aes(
-      x = p95,
-      xend = p95,
+      x = algorithm_max,
+      xend = algorithm_max,
       y = y_plot - 0.035,
       yend = y_plot + 0.035,
-      color = algorithm
+      color = model_id
     ),
-    linewidth = 0.60,
+    linewidth = 0.65,
     alpha = 0.90
   ) +
 
-  # P25-P75: thick central interval.
-  geom_segment(
-    aes(
-      x = q25,
-      xend = q75,
-      y = y_plot,
-      yend = y_plot,
-      color = algorithm
-    ),
-    linewidth = 2.30,
-    alpha = 1,
-    lineend = "round"
-  ) +
-
-  # Median: small open symbol so the interval remains visible.
+  # Equal-weight RF + GBM consensus.
   geom_point(
     aes(
-      x = median,
+      x = ensemble_importance,
       y = y_plot,
-      color = algorithm,
-      shape = algorithm
+      color = model_id,
+      fill = model_id
     ),
-    size = 2.15,
-    stroke = 0.75
-  ) +
-
-  facet_grid(
-    cols = vars(model_id),
-    scales = "fixed",
-    labeller = as_labeller(panel_titles)
+    shape = 22,
+    size = 3.0,
+    stroke = 0.45
   ) +
 
   scale_x_continuous(
-    name = "Normalized variable importance (%)",
+    name = paste0(
+      "\u2190 Less important | More important \u2192",
+      "\nNormalized variable importance (%)"
+    ),
     limits = c(0, 100),
     breaks = seq(0, 100, 25),
-    expand = expansion(mult = c(0.01, 0.03))
+    expand = expansion(mult = c(0.01, 0.025))
   ) +
 
   scale_y_continuous(
@@ -346,67 +352,65 @@ p <- ggplot(plot_dt) +
   ) +
 
   scale_color_manual(
-    name = "Algorithm",
-    values = algorithm_colors,
-    breaks = c("RF", "GBM")
+    name = "Configuration",
+    values = SPS_RUN_COLORS,
+    breaks = model_ids,
+    drop = FALSE
   ) +
 
-  scale_shape_manual(
-    name = "Algorithm",
-    values = algorithm_shapes,
-    breaks = c("RF", "GBM")
+  scale_fill_manual(
+    name = "Configuration",
+    values = scales::alpha(SPS_RUN_COLORS, 0.55),
+    breaks = model_ids,
+    drop = FALSE
   ) +
 
-  sps_theme(10.5) +
+  sps_theme(11) +
 
   theme(
-    strip.background = element_blank(),
-    strip.text = element_text(
-      face = "bold",
-      size = 10.5,
-      hjust = 0
-    ),
     axis.title.x = element_text(
-      size = 10.5,
+      size = 11,
       face = "bold"
     ),
     axis.text.x = element_text(
-      size = 9,
+      size = 10,
       color = "black"
     ),
     axis.text.y = element_text(
-      size = 9.5,
+      size = 10.5,
       color = "black"
     ),
-    panel.spacing.x = unit(0.75, "lines"),
     legend.position = "bottom",
     legend.direction = "horizontal",
     legend.title = element_text(
-      size = 9.5,
+      size = 10,
       face = "bold"
     ),
-    legend.text = element_text(size = 9.5),
-    legend.key.width = unit(0.7, "cm"),
-    legend.key.height = unit(0.35, "cm"),
-    plot.margin = margin(5, 6, 1, 6)
+    legend.text = element_text(size = 10),
+    legend.key.height = unit(0.45, "cm"),
+    legend.key.width = unit(0.9, "cm"),
+    panel.grid.minor.y = element_blank(),
+    plot.margin = margin(5, 5, 0, 5)
   ) +
 
   guides(
     color = guide_legend(
       order = 1,
       nrow = 1,
-      override.aes = list(linewidth = 1.5, alpha = 1)
+      override.aes = list(
+        shape = 22,
+        size = 3.6,
+        linewidth = 1.2,
+        alpha = 1
+      )
     ),
-    shape = guide_legend(
-      order = 1,
-      nrow = 1
-    )
+    fill = "none"
   )
 
 figure_file <- file.path(
   out_dir,
   sprintf(
-    "Figure2_global_variable_importance_M0_M3_%d_%d.png",
+    "Figure2_variable_importance_M0_M3_%d_%d.png",
     ANALYSIS_START, ANALYSIS_END
   )
 )
@@ -415,7 +419,7 @@ ggsave(
   filename = figure_file,
   plot = p,
   width = 8.6,
-  height = 3.6,
+  height = 3.4,
   units = "in",
   dpi = 600,
   bg = "white"
@@ -425,67 +429,61 @@ ggsave(
 # Audits
 # -----------------------------------------------------------------------------
 
-negative_rf <- rf_norm[raw_importance < 0, .N]
-
-fold_coverage <- importance[
+fold_coverage <- importance_raw[
   ,
   .(
     n_folds = uniqueN(held_out_wy),
     first_wy = min(held_out_wy),
     last_wy = max(held_out_wy)
   ),
+  by = .(algorithm, model_id, predictor)
+]
+
+algorithm_sums <- algorithm_summary[
+  ,
+  .(normalized_sum = sum(normalized_importance)),
   by = .(algorithm, model_id)
 ]
 
-normalization_failures <- importance[
+ensemble_sums <- wide[
   ,
-  .(fold_sum = sum(importance)),
-  by = .(algorithm, model_id, held_out_wy)
-][abs(fold_sum - 100) > 1e-8, .N]
+  .(ensemble_sum = sum(ensemble_importance)),
+  by = model_id
+]
 
 expected_summary_rows <- 2L * sum(registry$n_predictors)
 
 qc <- data.table(
   check = c(
-    "expected_models",
-    "expected_algorithms",
-    "exact_LOYO_year_coverage",
-    "normalized_importance_finite",
-    "normalized_fold_sums",
-    "summary_rows",
-    "summary_quantiles_finite",
+    "expected_algorithm_summary_rows",
+    "exact_LOYO_fold_coverage",
+    "algorithm_normalized_sums",
+    "ensemble_normalized_sums",
+    "finite_algorithm_importance",
+    "finite_ensemble_importance",
     "negative_RF_raw_importance_count"
   ),
   expected = c(
-    4L,
-    2L,
-    0L,
-    0L,
-    0L,
     expected_summary_rows,
+    0L,
+    0L,
+    0L,
+    0L,
     0L,
     NA_integer_
   ),
   actual = c(
-    uniqueN(importance$model_id),
-    uniqueN(importance$algorithm),
+    nrow(algorithm_summary),
     fold_coverage[
       n_folds != N_ANALYSIS_YEARS |
         first_wy != ANALYSIS_START |
         last_wy != ANALYSIS_END,
       .N
     ],
-    importance[!is.finite(importance), .N],
-    normalization_failures,
-    nrow(summary_dt),
-    summary_dt[
-      !is.finite(p05) |
-        !is.finite(q25) |
-        !is.finite(median) |
-        !is.finite(q75) |
-        !is.finite(p95),
-      .N
-    ],
+    algorithm_sums[abs(normalized_sum - 100) > 1e-8, .N],
+    ensemble_sums[abs(ensemble_sum - 100) > 1e-8, .N],
+    algorithm_summary[!is.finite(normalized_importance), .N],
+    wide[!is.finite(ensemble_importance), .N],
     negative_rf
   )
 )
@@ -493,54 +491,63 @@ qc <- data.table(
 qc[, pass := fifelse(is.na(expected), TRUE, expected == actual)]
 
 fwrite(
-  importance,
-  file.path(aud_dir, "Figure2_normalized_importance_by_fold.csv")
+  importance_raw,
+  file.path(aud_dir, "Figure2_raw_importance_by_fold.csv")
 )
 
 fwrite(
-  summary_dt[
+  algorithm_summary[
     ,
     .(
       algorithm,
       model_id,
       predictor,
       n_folds,
-      p05,
-      q25,
-      median,
-      q75,
-      p95,
-      p05_p95_width = p95 - p05,
-      iqr_width = q75 - q25
+      mean_raw_importance,
+      median_raw_importance,
+      mean_composition_importance,
+      normalized_importance
     )
   ],
-  file.path(aud_dir, "Figure2_global_importance_summary.csv")
+  file.path(aud_dir, "Figure2_algorithm_normalized_importance.csv")
 )
 
 fwrite(
-  fold_coverage,
-  file.path(aud_dir, "Figure2_fold_coverage.csv")
+  wide[
+    ,
+    .(
+      model_id,
+      predictor,
+      RF,
+      GBM,
+      ensemble_importance,
+      algorithm_min,
+      algorithm_max,
+      algorithm_difference
+    )
+  ],
+  file.path(aud_dir, "Figure2_ensemble_relative_importance.csv")
 )
 
 fwrite(
   data.table(
     setting = c(
-      "importance_normalization",
+      "aggregation_order",
       "RF_negative_importance_handling",
-      "thin_interval",
-      "thick_interval",
-      "point",
-      "algorithm_offset",
+      "algorithm_normalization",
+      "ensemble_weighting",
+      "point_definition",
+      "line_definition",
       "interpretation"
     ),
     value = c(
-      "Within algorithm/model/LOYO fold; sums to 100%",
-      "Floored at zero before normalization",
-      "P05-P95 across LOYO folds",
-      "P25-P75 across LOYO folds",
-      "Median across LOYO folds",
-      "RF and GBM vertically offset within predictor row; open symbols preserve intervals",
-      "Global LOYO model-stability diagnostic; not class-specific attribution"
+      "Mean raw importance across LOYO folds first; normalize second",
+      "Negative ranger permutation importance floored at zero before fold averaging",
+      "Within algorithm x model; fold-mean predictor importance sums to 100%",
+      "50% RF + 50% GBM after algorithm-specific normalization",
+      "Equal-weight RF + GBM ensemble-relative importance",
+      "Min-max span of normalized RF and GBM importance; not uncertainty interval",
+      "Descriptive relative-importance index; not variance explained or class-specific attribution"
     )
   ),
   file.path(aud_dir, "Figure2_settings.csv")
@@ -563,29 +570,30 @@ cat(
   sep = ""
 )
 
-cat(
-  "Intervals: thin = P05-P95; thick = P25-P75; point = median.\n",
-  "If an interval is hidden by its point, LOYO variation is narrower than ",
-  "the plotted symbol.\n",
-  sep = ""
-)
-
-cat("\nGlobal LOYO importance summary:\n")
-
+cat("\nAlgorithm-normalized importance (%):\n")
 print(
-  summary_dt[
-    order(model_id, match(predictor, names(predictor_labels)), algorithm),
+  algorithm_summary[
+    order(model_id, match(predictor, predictor_order), algorithm),
     .(
       model_id,
       predictor = predictor_labels[predictor],
       algorithm,
-      median,
-      q25,
-      q75,
-      p05,
-      p95,
-      p05_p95_width = p95 - p05,
-      iqr_width = q75 - q25
+      normalized_importance
+    )
+  ]
+)
+
+cat("\nEqual-weight RF + GBM ensemble-relative importance (%):\n")
+print(
+  wide[
+    order(model_id, match(predictor, predictor_order)),
+    .(
+      model_id,
+      predictor = predictor_labels[predictor],
+      RF,
+      GBM,
+      ensemble_importance,
+      algorithm_difference
     )
   ]
 )

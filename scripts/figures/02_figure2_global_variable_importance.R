@@ -3,13 +3,14 @@
 #
 # Purpose:
 #   Summarize which predictors each hierarchical model uses and how stable
-#   their importance is across the 77 leave-one-year-out (LOYO) folds.
+#   their normalized importance is across the 77 leave-one-year-out (LOYO)
+#   folds.
 #
 # Display:
 #   * point       = median normalized importance across LOYO folds
 #   * thick range = interquartile range (P25-P75)
-#   * thin range  = P10-P90
-#   * RF and GBM are shown separately
+#   * thin range  = P05-P95
+#   * RF and GBM are vertically offset within each predictor row
 #
 # Interpretation:
 #   This is a global model-stability diagnostic. It is NOT stratified by the
@@ -31,14 +32,20 @@ suppressPackageStartupMessages({
 if (!file.exists("scripts/00_setup.R")) {
   stop("Run this script from the UCRBSnowFlow repository root.")
 }
+
 source("scripts/00_setup.R")
 source(file.path(repo_root, "R", "figure_style.R"))
 source(file.path(repo_root, "R", "model_registry.R"))
+
+# -----------------------------------------------------------------------------
+# Inputs
+# -----------------------------------------------------------------------------
 
 rf_file <- file.path(
   metric_dir, "05_RF_LOYO",
   "05_RF_LOYO_variable_importance_by_fold.rds"
 )
+
 gbm_file <- file.path(
   metric_dir, "06_GBM_LOYO",
   "06_GBM_LOYO_variable_importance_by_fold.rds"
@@ -46,8 +53,12 @@ gbm_file <- file.path(
 
 required_files <- c(rf_file, gbm_file)
 missing_files <- required_files[!file.exists(required_files)]
+
 if (length(missing_files)) {
-  stop("Missing Figure 2 input(s):\n  ", paste(missing_files, collapse = "\n  "))
+  stop(
+    "Missing Figure 2 input(s):\n  ",
+    paste(missing_files, collapse = "\n  ")
+  )
 }
 
 out_dir <- file.path(figure_dir, "main")
@@ -56,6 +67,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(aud_dir, recursive = TRUE, showWarnings = FALSE)
 
 model_ids <- c("M0", "M1", "M2", "M3")
+
 registry <- build_model_registry()[model_id %in% model_ids]
 registry[, model_order := match(model_id, model_ids)]
 setorder(registry, model_order)
@@ -67,6 +79,7 @@ gbm <- as.data.table(readRDS(gbm_file))
 rf_required <- c(
   "model_id", "held_out_wy", "predictor", "permutation_importance"
 )
+
 gbm_required <- c(
   "model_id", "held_out_wy", "predictor", "relative_influence"
 )
@@ -74,6 +87,7 @@ gbm_required <- c(
 if (length(setdiff(rf_required, names(rf)))) {
   stop("RF importance file has an unexpected schema.")
 }
+
 if (length(setdiff(gbm_required, names(gbm)))) {
   stop("GBM importance file has an unexpected schema.")
 }
@@ -110,10 +124,11 @@ if (importance[, any(!is.finite(raw_importance))]) {
 }
 
 # Ranger permutation importance can be slightly negative for noise predictors.
-# The SPS convention is a 0-100 contribution scale, so negative RF importance
-# is floored at zero before within-fold normalization. GBM relative influence
-# is already non-negative.
+# To retain the approved 0-100 contribution scale, negative RF importance is
+# floored at zero before within-fold normalization. GBM relative influence is
+# already non-negative.
 importance[, importance_nonnegative := pmax(raw_importance, 0)]
+
 importance[
   ,
   normalization_sum := sum(importance_nonnegative),
@@ -140,6 +155,7 @@ importance[, c("importance_nonnegative", "normalization_sum") := NULL]
 
 # Validate each model against the registered predictor set.
 for (m in model_ids) {
+
   expected_predictors <- predictors_for_model(registry, m)
   observed_predictors <- sort(unique(importance[model_id == m, predictor]))
 
@@ -153,57 +169,29 @@ for (m in model_ids) {
 }
 
 # -----------------------------------------------------------------------------
-# LOYO summary: median, IQR, and P10-P90
+# LOYO summary
 # -----------------------------------------------------------------------------
 
 summary_dt <- importance[
   ,
   .(
     n_folds = .N,
-    p10 = as.numeric(quantile(importance, 0.10, names = FALSE, type = 8)),
+    p05 = as.numeric(quantile(importance, 0.05, names = FALSE, type = 8)),
     q25 = as.numeric(quantile(importance, 0.25, names = FALSE, type = 8)),
-    median = median(importance),
+    median = stats::median(importance),
     q75 = as.numeric(quantile(importance, 0.75, names = FALSE, type = 8)),
-    p90 = as.numeric(quantile(importance, 0.90, names = FALSE, type = 8))
+    p95 = as.numeric(quantile(importance, 0.95, names = FALSE, type = 8))
   ),
   by = .(algorithm, model_id, predictor)
 ]
 
-predictor_levels <- c(
-  "Tmin_spg",
-  "Tmax_spg",
-  "PCPN_spg",
-  "PDSI_sept",
-  "SWE_Ap1st"
-)
-
 predictor_labels <- c(
-  "April-June Tmin",
-  "April-June Tmax",
-  "April-June PCPN",
-  "September PDSI",
-  "April 1 SWE"
+  "SWE_Ap1st" = "April 1 SWE",
+  "PDSI_sept" = "September PDSI",
+  "PCPN_spg" = "April-June PCPN",
+  "Tmax_spg" = "April-June Tmax",
+  "Tmin_spg" = "April-June Tmin"
 )
-
-summary_dt[, predictor_label := factor(
-  predictor,
-  levels = predictor_levels,
-  labels = predictor_labels
-)]
-
-summary_dt[, algorithm := factor(
-  algorithm,
-  levels = c("RF", "GBM")
-)]
-
-summary_dt[, model_id := factor(
-  model_id,
-  levels = model_ids
-)]
-
-if (anyNA(summary_dt$predictor_label)) {
-  stop("Unexpected predictor encountered in Figure 2.")
-}
 
 algorithm_colors <- c(
   "RF" = "#009E73",
@@ -218,66 +206,120 @@ algorithm_shapes <- c(
 panel_titles <- c(
   "M0" = "a) M0: SWE only",
   "M1" = "b) M1: + September PDSI",
-  "M2" = "c) M2: + April-June precipitation",
+  "M2" = "c) M2: + April-June PCPN",
   "M3" = "d) M3: + April-June temperature"
 )
 
+# -----------------------------------------------------------------------------
+# Panel builder
+# -----------------------------------------------------------------------------
+
 make_panel <- function(model_name) {
 
-  panel_dt <- summary_dt[model_id == model_name]
+  panel_dt <- copy(summary_dt[model_id == model_name])
 
-  # Drop unused predictor levels so each panel contains only its own predictors.
-  panel_dt[, predictor_panel := droplevels(predictor_label)]
+  predictor_order <- predictors_for_model(registry, model_name)
 
-  p <- ggplot(
+  # Registry order already follows the hierarchy. Assign descending y positions
+  # so April 1 SWE appears at the top and newly added predictors appear below.
+  pos_dt <- data.table(
+    predictor = predictor_order,
+    y_base = rev(seq_along(predictor_order))
+  )
+
+  panel_dt <- merge(
     panel_dt,
-    aes(
-      x = predictor_panel,
-      y = median,
-      color = algorithm,
-      shape = algorithm,
-      group = algorithm
-    )
-  ) +
-    geom_linerange(
-      aes(ymin = p10, ymax = p90),
-      position = position_dodge(width = 0.52),
-      linewidth = 0.55,
-      alpha = 0.75
+    pos_dt,
+    by = "predictor",
+    all.x = TRUE,
+    sort = FALSE
+  )
+
+  panel_dt[
+    ,
+    y_plot := y_base + fifelse(algorithm == "RF", 0.11, -0.11)
+  ]
+
+  y_axis <- pos_dt[order(y_base)]
+
+  p <- ggplot(panel_dt) +
+
+    # P05-P95
+    geom_segment(
+      aes(
+        x = p05,
+        xend = p95,
+        y = y_plot,
+        yend = y_plot,
+        color = algorithm
+      ),
+      linewidth = 0.75,
+      alpha = 0.85,
+      lineend = "round"
     ) +
-    geom_linerange(
-      aes(ymin = q25, ymax = q75),
-      position = position_dodge(width = 0.52),
-      linewidth = 2.2,
-      alpha = 0.95
+
+    # P25-P75
+    geom_segment(
+      aes(
+        x = q25,
+        xend = q75,
+        y = y_plot,
+        yend = y_plot,
+        color = algorithm
+      ),
+      linewidth = 2.6,
+      alpha = 1,
+      lineend = "round"
     ) +
+
+    # Median
     geom_point(
-      position = position_dodge(width = 0.52),
-      size = 2.5,
-      stroke = 0.2
+      aes(
+        x = median,
+        y = y_plot,
+        color = algorithm,
+        shape = algorithm
+      ),
+      size = 2.8,
+      stroke = 0.25
     ) +
-    coord_flip() +
-    scale_y_continuous(
+
+    scale_x_continuous(
       name = "Normalized variable importance (%)",
       limits = c(0, 100),
       breaks = seq(0, 100, 25),
       expand = expansion(mult = c(0.01, 0.03))
     ) +
+
+    scale_y_continuous(
+      name = NULL,
+      breaks = y_axis$y_base,
+      labels = predictor_labels[y_axis$predictor],
+      limits = c(
+        min(pos_dt$y_base) - 0.45,
+        max(pos_dt$y_base) + 0.45
+      ),
+      expand = expansion(mult = c(0, 0))
+    ) +
+
     scale_color_manual(
       name = "Algorithm",
       values = algorithm_colors,
-      drop = FALSE
+      breaks = c("RF", "GBM")
     ) +
+
     scale_shape_manual(
       name = "Algorithm",
       values = algorithm_shapes,
-      drop = FALSE
+      breaks = c("RF", "GBM")
     ) +
+
     labs(
-      x = NULL,
       title = panel_titles[[model_name]]
     ) +
+
     sps_theme(10.5) +
+
     theme(
       plot.title = element_text(
         hjust = 0,
@@ -285,12 +327,11 @@ make_panel <- function(model_name) {
         size = 10.5
       ),
       axis.title.x = element_text(
-        size = 10.5,
+        size = 10,
         face = "bold"
       ),
-      axis.title.y = element_blank(),
       axis.text.x = element_text(
-        size = 9,
+        size = 8.8,
         color = "black"
       ),
       axis.text.y = element_text(
@@ -304,15 +345,16 @@ make_panel <- function(model_name) {
         face = "bold"
       ),
       legend.text = element_text(size = 9.5),
-      legend.key.width = unit(0.7, "cm"),
+      legend.key.width = unit(0.65, "cm"),
       legend.key.height = unit(0.35, "cm"),
-      plot.margin = margin(5, 5, 2, 5)
+      plot.margin = margin(5, 7, 2, 7)
     ) +
+
     guides(
       color = guide_legend(
         order = 1,
         nrow = 1,
-        override.aes = list(linewidth = 1.2, alpha = 1)
+        override.aes = list(linewidth = 1.3, alpha = 1)
       ),
       shape = guide_legend(
         order = 1,
@@ -328,6 +370,8 @@ p1 <- make_panel("M1")
 p2 <- make_panel("M2")
 p3 <- make_panel("M3")
 
+# Equal panel widths are intentional. M0 has only one predictor, but the panel
+# should not collapse relative to M1-M3.
 fig <- ggpubr::ggarrange(
   p0,
   p1,
@@ -337,7 +381,7 @@ fig <- ggpubr::ggarrange(
   align = "hv",
   common.legend = TRUE,
   legend = "bottom",
-  widths = c(0.72, 0.92, 1.02, 1.18)
+  widths = c(1, 1, 1, 1)
 )
 
 figure_file <- file.path(
@@ -351,8 +395,8 @@ figure_file <- file.path(
 ggsave(
   filename = figure_file,
   plot = fig,
-  width = 8.6,
-  height = 3.3,
+  width = 12.0,
+  height = 4.0,
   units = "in",
   dpi = 600,
   bg = "white"
@@ -416,11 +460,11 @@ qc <- data.table(
     normalization_failures,
     nrow(summary_dt),
     summary_dt[
-      !is.finite(p10) |
+      !is.finite(p05) |
         !is.finite(q25) |
         !is.finite(median) |
         !is.finite(q75) |
-        !is.finite(p90),
+        !is.finite(p95),
       .N
     ],
     negative_rf
@@ -442,11 +486,11 @@ fwrite(
       model_id,
       predictor,
       n_folds,
-      p10,
+      p05,
       q25,
       median,
       q75,
-      p90
+      p95
     )
   ],
   file.path(aud_dir, "Figure2_global_importance_summary.csv")
@@ -465,14 +509,16 @@ fwrite(
       "thin_interval",
       "thick_interval",
       "point",
+      "algorithm_offset",
       "interpretation"
     ),
     value = c(
       "Within algorithm/model/LOYO fold; sums to 100%",
       "Floored at zero before normalization",
-      "P10-P90 across LOYO folds",
+      "P05-P95 across LOYO folds",
       "P25-P75 across LOYO folds",
       "Median across LOYO folds",
+      "RF and GBM vertically offset within predictor row",
       "Global LOYO model-stability diagnostic; not class-specific attribution"
     )
   ),
@@ -495,20 +541,30 @@ cat(
   negative_rf, "\n",
   sep = ""
 )
+
+cat(
+  "Intervals: thin = P05-P95; thick = P25-P75; point = median.\n",
+  "If an interval is hidden by its point, LOYO variation is narrower than ",
+  "the plotted symbol.\n",
+  sep = ""
+)
+
 cat("\nGlobal LOYO importance summary:\n")
+
 print(
   summary_dt[
-    order(model_id, predictor_label, algorithm),
+    order(model_id, match(predictor, names(predictor_labels)), algorithm),
     .(
       model_id,
-      predictor = as.character(predictor_label),
+      predictor = predictor_labels[predictor],
       algorithm,
       median,
       q25,
       q75,
-      p10,
-      p90
+      p05,
+      p95
     )
   ]
 )
+
 cat("\nFigure:\n  ", figure_file, "\n", sep = "")

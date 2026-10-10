@@ -57,7 +57,9 @@ dir.create(aud_dir, recursive = TRUE, showWarnings = FALSE)
 
 model_ids <- c("M0", "M1", "M2", "M3")
 registry <- build_model_registry()[model_id %in% model_ids]
-setorder(registry, match(model_id, model_ids))
+registry[, model_order := match(model_id, model_ids)]
+setorder(registry, model_order)
+registry[, model_order := NULL]
 
 rf <- as.data.table(readRDS(rf_file))
 gbm <- as.data.table(readRDS(gbm_file))

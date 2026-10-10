@@ -160,16 +160,10 @@ panel_a <- ggplot(dry_summary, aes(x = year_f)) +
     labels = c("Outside 90% interval", "Captured")) +
   labs(
     x = NULL,
-    y = "April-July flow (MAF)",
-    title = "a) Hindcast distributions during Paradox Dry years",
-    subtitle = paste0(
-      "Thick intervals show 25-75%; thin intervals show 5-95%; ",
-      "white dashes show ensemble medians; circles show observations")
+    y = "April-July flow (MAF)"
   ) +
   theme_bw(base_size = 9.5) +
   theme(
-    plot.title = element_text(face = "bold", hjust = 0, size = 10),
-    plot.subtitle = element_text(size = 8.2, color = "grey30"),
     axis.text.x = element_text(angle = 45, hjust = 1, size = 7.5),
     axis.text.y = element_text(size = 8.5),
     axis.title.y = element_text(face = "bold", size = 9),
@@ -224,6 +218,62 @@ if (2007L %in% dry_years) {
       linewidth = 0.45
     )
 }
+
+# Compose panel-a header explicitly so the observed-flow legend sits in the
+# upper-right corner on the SAME horizontal line as the panel-a title.
+# This preserves the approved plot body while avoiding a separate centered
+# legend row above the facets.
+panel_a_legend <- ggpubr::get_legend(
+  panel_a +
+    theme(
+      legend.position = "top",
+      legend.justification = "right",
+      legend.box.just = "right",
+      legend.margin = margin(0, 0, 0, 0),
+      legend.box.margin = margin(0, 0, 0, 0)
+    )
+)
+
+panel_a_body <- panel_a +
+  theme(
+    legend.position = "none",
+    plot.margin = margin(1, 3, 2, 3)
+  )
+
+panel_a_title <- ggpubr::text_grob(
+  "a) Hindcast distributions during Paradox Dry years",
+  x = 0,
+  hjust = 0,
+  face = "bold",
+  size = 10
+)
+
+panel_a_subtitle <- ggpubr::text_grob(
+  paste0(
+    "Thick intervals show 25-75%; thin intervals show 5-95%; ",
+    "white dashes show ensemble medians; circles show observations"
+  ),
+  x = 0,
+  hjust = 0,
+  size = 8.2,
+  color = "grey30"
+)
+
+panel_a_header <- ggpubr::ggarrange(
+  panel_a_title,
+  panel_a_legend,
+  ncol = 2,
+  widths = c(1.20, 1.05),
+  align = "h"
+)
+
+panel_a <- ggpubr::ggarrange(
+  panel_a_header,
+  panel_a_subtitle,
+  panel_a_body,
+  ncol = 1,
+  heights = c(0.10, 0.08, 1)
+)
 
 # -----------------------------------------------------------------------------
 # b) Signed median hindcast error
@@ -327,7 +377,7 @@ fig <- ggpubr::ggarrange(
   panel_a,
   bottom,
   ncol = 1,
-  heights = c(1.65, 1)
+  heights = c(1.60, 1)
 )
 
 figure_file <- file.path(

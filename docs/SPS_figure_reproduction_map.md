@@ -19,14 +19,15 @@ preserved unless a reviewer-requested change requires otherwise.
 
 | Current figure | Approved SPS figure | Primary SPS source | Canonical treatment |
 |---|---|---|---|
-| S1 | `SWErecons_and_diags_1950_2025.png` | `0-SWE-reconstruction.r` | Reproduce calibration scatter/residual/Q-Q panels and observed/reconstructed SWE time series from canonical SWE-reconstruction outputs. Extend display to WY2026 without changing calibration period WY1986-2025. |
-| S2 | `Spring_LinearCorr_1950_2025.png` | `4-Correlation.r` | Recompute the same lower-triangle Pearson correlation matrix with canonical WY1950-2026 variables. |
-| S3 | `VarImp_M0-M51950_2025.png` | `7-VarImp.r` (M0-M5 block; older/final variants also in `Out codes/Final_varImp_LOOCV_M0-3.r`) | Preserve 2x3 model facets and RF-vs-GBM styling; recompute with final LOYO importances. |
+| S1 | `SWErecons_and_diags_1950_2025.png` | `0-SWE-reconstruction.r` | `scripts/figures/S01_SWE_reconstruction.R` — same four-panel calibration/residual/Q-Q/time-series figure; canonical reconstruction outputs; display through WY2026; calibration remains WY1986-2025. |
+| S2 | `Spring_LinearCorr_1950_2025.png` | `4-Correlation.r` | `scripts/figures/S02_correlation_structure.R` — same lower-triangle Pearson correlation matrix with canonical WY1950-2026 variables. |
+| S3 | `VarImp_M0-M51950_2025.png` | `7-VarImp.r` (M0-M5 block; older/final variants also in `Out codes/Final_varImp_LOOCV_M0-3.r`) | `scripts/figures/S03_variable_importance_M0_M5.R` — preserve the exact 2x3 M0-M5 boxplot grammar and RF-vs-GBM styling; recompute from final LOYO importances. |
 | S4 | `M0resid_M3predictors_full_diagnostic_1950-2025.png` | `2-CART-M3-resid.r` | Recompute SWE-expected residual diagnostics and predictor relationships. |
-| S5 | `Boxplot_Runoff_efficiency_1950_2025.png` | `3-TimeSeries.r` / `3-TimeSeries_with_boxplots.r` | Recompute residual/runoff-efficiency departures under canonical classes. |
-| S6 / spatial-moisture composite | `UCRB_composite_maps_pcpn_pdsi_1950-2025.png` | `10-CompMaps.r`, main composite-map block | Preserve 3x3 map grammar; rebuild composites from canonical PRISM/grid fields and canonical Paradox Dry/Wet years. |
-| S7 / spatial-energy composite | `UCRB_composite_maps_pet_wb_tmax1950-2025.png` | `10-CompMaps.r`, supplementary map block | Preserve map grammar; rebuild PET, P-PET/water-balance and Tmax composites. |
-| S8 | `S3_scatter_PCPNspg_RONI_FMA.png` | `Nature_S3.r` | Preserve scatter/regression styling. Recompute only if the RONI source is retained in the final SI. |
+| S5 | `Boxplot_Runoff_efficiency_1950_2025.png` | `3-TimeSeries.r` / `3-TimeSeries_with_boxplots.r` | `scripts/figures/S05_runoff_departures.R` — same boxplot/jitter/annotation figure; recompute SWE-based residual departures under canonical classes. |
+| S6 | Approved three-panel Paradox Dry hindcast diagnostic | `8-Skills-ParadoxDry.r` + approved manuscript figure | `scripts/figures/S06_paradox_dry_hindcast.R` — same M0-M5 hindcast distributions, signed-error heatmap, and MAE/coverage panels using the final 1000-member ensemble and canonical Paradox Dry years. |
+| S7 / spatial-moisture composite | `UCRB_composite_maps_pcpn_pdsi_1950-2025.png` | `10-CompMaps.r`, main composite-map block | `scripts/figures/S07_S08_spatial_composites.R` — preserve the 3x3 map grammar; rebuild composites using canonical Paradox Dry/Wet years and antecedent September alignment. |
+| S8 / spatial-energy composite | `UCRB_composite_maps_pet_wb_tmax1950-2025.png` | `10-CompMaps.r`, supplementary map block | `scripts/figures/S07_S08_spatial_composites.R` — preserve the 3x3 map grammar; rebuild PET, P-PET/water-balance and Tmax composites. |
+| S9 | `S3_scatter_PCPNspg_RONI_FMA.png` | `Nature_S3.r` | `scripts/figures/S09_RONI_spring_precipitation.R` — preserve the same scatter/regression styling and recompute over the available RONI overlap. |
 
 ## Reviewer-requested additions
 
@@ -36,8 +37,8 @@ the approved main-text graphics.
 The primary snow-flow classification uses a fixed April 1 SWE threshold of
 390 mm, anchored to the observed SNOTEL/NRCS SWE median. The reconstructed SWE
 series supplies annual predictor values but does not redefine this threshold.
-The April-July flow threshold is the median over the validated historical
-reference WY1950-2020. Provisional WY2020-2026 values are classified against
+The April-July flow threshold is the median over the finalized historical
+reference WY1950-2019. Provisional WY2020-2026 values are classified against
 that frozen historical threshold and do not redefine it.
 
 1. Threshold sensitivity: median vs mean vs 60/40 definitions; class counts,

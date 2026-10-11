@@ -59,8 +59,8 @@ summary_dt <- importance[, .(
 sum_check <- summary_dt[, .(sum_mean = sum(mean_importance)), by = .(model_id, algorithm)]
 if (sum_check[abs(sum_mean - 100) > 1e-8, .N]) stop("Mean normalized importance does not sum to 100%.")
 
-predictor_order <- c("SWE_Ap1st", "PCPN_fall_wint", "PDSI_sept", "SPI12_sept",
-                     "PCPN_spg", "Tmax_spg", "Tmin_spg")
+predictor_order <- c("SWE_Ap1st", "PDSI_sept", "PCPN_spg", "Tmax_spg",
+                     "Tmin_spg", "PCPN_fall_wint", "SPI12_sept")
 predictor_labels <- c(
   "SWE_Ap1st" = "April 1 SWE", "PCPN_fall_wint" = "October-March PCPN",
   "PDSI_sept" = "September PDSI", "SPI12_sept" = "September SPI-12",
@@ -80,21 +80,26 @@ plot_b[, predictor := factor(predictor, levels = predictor_order,
                              labels = predictor_labels[predictor_order])]
 
 pred_cols <- c(
-  "April 1 SWE" = "#0072B2",
-  "October-March PCPN" = "#56B4E9",
-  "September PDSI" = "#E69F00",
-  "September SPI-12" = "#CC79A7",
-  "April-June PCPN" = "#009E73",
-  "April-June Tmax" = "#D55E00",
-  "April-June Tmin" = "#F0E442"
+  "April 1 SWE" = "#1F78B4",
+  "September PDSI" = "#E68613",
+  "April-June PCPN" = "#33A02C",
+  "April-June Tmax" = "#D95F02",
+  "April-June Tmin" = "#C8B400",
+  "October-March PCPN" = "#4DB6C8",
+  "September SPI-12" = "#8E63C7"
+)
+
+legend_order <- c(
+  "April 1 SWE", "September PDSI", "April-June PCPN", "April-June Tmax",
+  "April-June Tmin", "October-March PCPN", "September SPI-12"
 )
 
 p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
-  geom_col(position = position_stack(reverse = TRUE), width = 0.68,
-           color = "white", linewidth = 0.25) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.94,
+           color = NA, linewidth = 0) +
   coord_flip() +
   facet_wrap(~ model_id, ncol = 3) +
-  scale_fill_manual("Predictor", values = pred_cols, drop = FALSE) +
+  scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25),
                      expand = expansion(mult = c(0, 0))) +
   labs(x = NULL, y = "Normalized variable importance (%)") +
@@ -106,14 +111,15 @@ p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
         strip.background = element_blank(), panel.spacing.x = unit(1, "lines"),
         legend.position = "bottom", legend.direction = "horizontal",
         legend.title = element_text(size = 9, face = "bold"),
-        legend.text = element_text(size = 8),
-        legend.key.height = unit(0.3, "cm"), legend.key.width = unit(0.55, "cm"),
+        legend.text = element_text(size = 7.6),
+        legend.key.height = unit(0.28, "cm"), legend.key.width = unit(0.50, "cm"),
+        legend.spacing.x = unit(0.12, "cm"),
         panel.border = element_rect(color = "black", fill = NA, linewidth = 0.3),
         panel.grid.minor = element_blank(),
         panel.grid.major.y = element_blank(),
         panel.grid.major.x = element_line(color = "#bdbdbd", linetype = "dashed", linewidth = 0.15),
         plot.margin = margin(5, 5, 0, 5)) +
-  guides(fill = guide_legend(nrow = 2, byrow = TRUE))
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE, title.position = "left"))
 
 figure_file <- file.path(supp_out,
   sprintf("FigureS3_candidate_B_stacked_composition_%d_%d.png", ANALYSIS_START, ANALYSIS_END))

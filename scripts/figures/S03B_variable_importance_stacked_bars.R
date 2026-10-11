@@ -74,16 +74,12 @@ summary_dt[, algorithm := factor(algorithm, levels = c("GBM", "RF"))]
 # -----------------------------------------------------------------------------
 # OPTION B: 100% stacked horizontal composition bars
 # Labels are shown only for predictor shares >= 5% to avoid clutter.
+# Percentage labels use predictor-matched text colors with a white halo.
 # -----------------------------------------------------------------------------
 
 plot_b <- copy(summary_dt)
 plot_b[, predictor := factor(predictor, levels = predictor_order,
                              labels = predictor_labels[predictor_order])]
-plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), "")]
-plot_b[, label_color := fifelse(
-  as.character(predictor) %in% c("September PDSI", "April-June Tmin", "October-March PCPN"),
-  "black", "white"
-)]
 
 pred_cols <- c(
   "April 1 SWE" = "#1F78B4",
@@ -100,12 +96,37 @@ legend_order <- c(
   "April-June Tmin", "October-March PCPN", "September SPI-12"
 )
 
+label_cols <- c(
+  "April 1 SWE" = "#0B4F7A",
+  "September PDSI" = "#8A4F00",
+  "April-June PCPN" = "#176B22",
+  "April-June Tmax" = "#8F3900",
+  "April-June Tmin" = "#756900",
+  "October-March PCPN" = "#146273",
+  "September SPI-12" = "#5E3A92"
+)
+
+# Compute label positions explicitly so percentages align exactly with the
+# stacked segments. The stack follows the narrative predictor order.
+plot_b[, predictor := factor(as.character(predictor), levels = legend_order)]
+setorder(plot_b, model_id, algorithm, predictor)
+plot_b[, ymax := cumsum(mean_importance), by = .(model_id, algorithm)]
+plot_b[, ymin := ymax - mean_importance]
+plot_b[, label_y := ymin + mean_importance / 2]
+plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), NA_character_)]
+plot_b[, label_color := label_cols[as.character(predictor)]]
+
 p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.94,
            color = NA, linewidth = 0) +
-  geom_text(aes(label = label, color = label_color),
-            position = position_stack(vjust = 0.5, reverse = TRUE),
-            size = 3, fontface = "bold", show.legend = FALSE) +
+  geom_text(data = plot_b[!is.na(label)],
+            aes(x = algorithm, y = label_y, label = label),
+            inherit.aes = FALSE, color = "white", size = 3.8,
+            fontface = "bold", show.legend = FALSE) +
+  geom_text(data = plot_b[!is.na(label)],
+            aes(x = algorithm, y = label_y, label = label, color = label_color),
+            inherit.aes = FALSE, size = 3.0, fontface = "bold",
+            show.legend = FALSE) +
   coord_flip() +
   facet_wrap(~ model_id, ncol = 3) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +

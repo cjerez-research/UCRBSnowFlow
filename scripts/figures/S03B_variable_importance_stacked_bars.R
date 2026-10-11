@@ -73,11 +73,17 @@ summary_dt[, algorithm := factor(algorithm, levels = c("GBM", "RF"))]
 
 # -----------------------------------------------------------------------------
 # OPTION B: 100% stacked horizontal composition bars
+# Labels are shown only for predictor shares >= 5% to avoid clutter.
 # -----------------------------------------------------------------------------
 
 plot_b <- copy(summary_dt)
 plot_b[, predictor := factor(predictor, levels = predictor_order,
                              labels = predictor_labels[predictor_order])]
+plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), "")]
+plot_b[, label_color := fifelse(
+  as.character(predictor) %in% c("September PDSI", "April-June Tmin", "October-March PCPN"),
+  "black", "white"
+)]
 
 pred_cols <- c(
   "April 1 SWE" = "#1F78B4",
@@ -97,9 +103,13 @@ legend_order <- c(
 p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.94,
            color = NA, linewidth = 0) +
+  geom_text(aes(label = label, color = label_color),
+            position = position_stack(vjust = 0.5, reverse = TRUE),
+            size = 3, fontface = "bold", show.legend = FALSE) +
   coord_flip() +
   facet_wrap(~ model_id, ncol = 3) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +
+  scale_color_identity() +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25),
                      expand = expansion(mult = c(0, 0))) +
   labs(x = NULL, y = "Normalized variable importance (%)") +

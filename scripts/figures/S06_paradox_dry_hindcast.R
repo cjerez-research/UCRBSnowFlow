@@ -140,51 +140,59 @@ dry_metrics <- dry_summary[
 # a) Hindcast distributions during Paradox Dry years
 # -----------------------------------------------------------------------------
 
-panel_a <- ggplot(dry_summary, aes(x = year_f)) +
-  # Thin 5-95% ensemble interval.
-  geom_linerange(aes(ymin = q05_maf, ymax = q95_maf),
-    linewidth = 0.45, color = "grey55") +
-  # Thick 25-75% ensemble interval.
-  geom_linerange(aes(ymin = q25_maf, ymax = q75_maf),
-    linewidth = 4.2, color = "grey40" ) +
-  # White dash = ensemble median.
-  geom_linerange(aes(ymin = q50_maf, ymax = q50_maf),
-    linewidth = 2.4,color = "white") +
-  
-  geom_point(aes(y = observed_maf,fill = covered_90),
-    shape = 21, size = 2.2, stroke = 0.65, color = "black" ) +
+panel_a <-
+  ggplot() +
+  # geom_boxplot(data = members_dry, 
+  #              aes(x = year_f, y = prediction_maf),
+  #              width = 0.65, staplewidth = .5, box.linewidth = .4,
+  #              median.colour = "white", median.linewidth = .4,
+  #              outlier.shape = NA, fill = "grey85", color = "grey35" )+
+  geom_boxplot(data = dry_summary,
+               aes(x = year_f, ymin = q05_maf, lower = q25_maf, middle = q50_maf,
+                   upper = q75_maf, ymax = q95_maf),
+               stat = "identity", width = 0.65, staplewidth = .5, box.linewidth = .4,
+               median.colour = "white", median.linewidth = .4,
+               fill = "grey85", color = "grey35") +
+  geom_point(data = dry_summary,
+             aes(x = year_f, y = observed_maf, fill = covered_90),
+             shape = 21, size = 2.2, stroke = 0.65, color = "black") +
   
   facet_wrap(~ model_id, ncol = 3) +
-  
+  scale_y_continuous(breaks = seq(4, 20, 2)) +
+  coord_cartesian(ylim = c(5, 14))+
   scale_fill_manual(
     name = "Observed flow", values = c("FALSE" = "white", "TRUE" = SPS_OBS ),
-    breaks = c(FALSE, TRUE),
-    labels = c("Outside 90% interval", "Captured")) +
+    breaks = c(FALSE, TRUE), labels = c("Outside 90% interval", "Captured")) +
+  guides(fill = guide_legend( title.position = "left", nrow = 1, 
+                         override.aes = list(shape = 21, size = 2.5)) )+
   labs(
     x = NULL,
-    y = "April-July flow (MAF)"
+    y = "April-July flow (MAF)",
+    title = "a) Hindcast distributions during Paradox Dry years",
+    subtitle = "Thick intervals show 25-75%; thin intervals show 5-95%; white dashes show ensemble medians; circles show observations"
   ) +
   theme_bw(base_size = 11) +
   theme(
+    plot.title = element_text(face = "bold", hjust = 0, size = 9.5),
+    plot.subtitle = element_text(size = 8),
     axis.text.x = element_text(angle = 45, hjust = 1, size = 7.5),
     axis.text.y = element_text(size = 8.5),
     axis.title.y = element_text(face = "bold", size = 9),
     strip.background = element_rect(fill = "grey92", color = "grey70"),
     strip.text = element_text(face = "bold", size = 8.5),
-    legend.position = "top",
-    legend.direction = "horizontal",
+    
     legend.title = element_text(face = "bold", size = 8),
     legend.text = element_text(size = 7.5),
+    
+    legend.position = c(0.98, 1.25),
+    legend.justification = c(1, 1),
+    legend.direction = "horizontal",
+    legend.background = element_rect(fill = alpha("white", 0.85), colour = NA),
+    
     panel.grid.minor = element_blank(),
     plot.margin = margin(3, 3, 3, 3)
-  ) +
-  guides(
-    fill = guide_legend(
-      title.position = "left",
-      nrow = 1,
-      override.aes = list(shape = 21, size = 2.5)
-    )
-  )
+  ) 
+
 
 # Add the approved 2007 failure highlight when 2007 remains a Paradox Dry year.
 if (2007L %in% dry_years) {
@@ -193,90 +201,25 @@ if (2007L %in% dry_years) {
     .(
       model_id,
       year_f,
-      ymin = pmin(q05_maf, observed_maf) - 0.25,
-      ymax = pmax(q95_maf, observed_maf) + 0.25
+      ymin = pmin(q05_maf, observed_maf) - 1.2,
+      ymax = pmax(q95_maf, observed_maf) + 1.2
     )
   ]
 
   year_index <- match("2007", levels(dry_summary$year_f))
   hi[, `:=`(
-    xmin = year_index - 0.32,
-    xmax = year_index + 0.32
+    xmin = year_index - 0.45,
+    xmax = year_index + 0.45
   )]
 
   panel_a <- panel_a +
     geom_rect(
-      data = hi,
-      aes(
-        xmin = xmin,
-        xmax = xmax,
-        ymin = ymin,
-        ymax = ymax
-      ),
-      inherit.aes = FALSE,
-      fill = NA,
-      color = "black",
-      linetype = "dashed",
-      linewidth = 0.45
-    )
+      data = hi,aes(xmin = xmin,xmax = xmax,ymin = ymin,ymax = ymax),
+      inherit.aes = FALSE,fill = NA,color = "black",
+      linetype = "dashed",linewidth = 0.45)
 }
 
-# Compose panel-a header explicitly so the observed-flow legend sits in the
-# upper-right corner on the SAME horizontal line as the panel-a title.
-# This preserves the approved plot body while avoiding a separate centered
-# legend row above the facets.
-panel_a_legend <- ggpubr::get_legend(
-  panel_a +
-    theme(
-      legend.position = "top",
-      legend.justification = "right",
-      legend.box.just = "right",
-      legend.margin = margin(0, 0, 0, 0),
-      legend.box.margin = margin(0, 0, 0, 0)
-    )
-)
-
-panel_a_body <- panel_a +
-  theme(
-    legend.position = "none",
-    plot.margin = margin(1, 3, 2, 3)
-  )
-
-panel_a_title <- ggpubr::text_grob(
-  "a) Hindcast distributions during Paradox Dry years",
-  x = 0,
-  hjust = 0,
-  face = "bold",
-  size = 10
-)
-
-panel_a_subtitle <- ggpubr::text_grob(
-  paste0(
-    "Thick intervals show 25-75%; thin intervals show 5-95%; ",
-    "white dashes show ensemble medians; circles show observations"
-  ),
-  x = 0,
-  hjust = 0,
-  size = 8.2,
-  color = "grey30"
-)
-
-panel_a_header <- ggpubr::ggarrange(
-  panel_a_title,
-  panel_a_legend,
-  ncol = 2,
-  widths = c(1.20, 1.05),
-  align = "h"
-)
-
-panel_a <- ggpubr::ggarrange(
-  panel_a_header,
-  panel_a_subtitle,
-  panel_a_body,
-  ncol = 1,
-  heights = c(0.10, 0.08, 1)
-)
-
+# panel_a
 # -----------------------------------------------------------------------------
 # b) Signed median hindcast error
 # -----------------------------------------------------------------------------
@@ -286,10 +229,9 @@ heat_dt[, model_plot := factor(model_id, levels = rev(model_ids))]
 
 lim <- max(abs(heat_dt$error_median_maf), na.rm = TRUE)
 
-panel_b <- ggplot(
-  heat_dt,
-  aes(x = year_f, y = model_plot, fill = error_median_maf)
-) +
+panel_b <-
+  ggplot(
+  heat_dt,aes(x = year_f, y = model_plot, fill = error_median_maf)) +
   geom_tile(color = "white", linewidth = 0.45) +
   geom_text(
     aes(label = sprintf("%.1f", error_median_maf)),
@@ -297,12 +239,13 @@ panel_b <- ggplot(
   ) +
   scale_fill_gradient2(
     name = "Median error\n(MAF)",
-    low = "#4575b4",
-    mid = "white",
-    high = "#d73027",
-    midpoint = 0,
-    limits = c(-lim, lim),
-    oob = scales::squish
+    low = "#4575b4", mid = "white", high = "#d73027",
+    midpoint = 0, limits = c(-lim, lim),
+    oob = scales::squish,
+    guide = guide_colorbar(
+      barheight = unit(1.5, "in"),
+      barwidth = unit(0.25, "in")
+    )
   ) +
   labs(
     x = NULL,
@@ -310,14 +253,14 @@ panel_b <- ggplot(
     title = "b) Signed median hindcast error",
     subtitle = "Positive values indicate overprediction"
   ) +
-  theme_bw(base_size = 9) +
+  theme_bw(base_size =11) +
   theme(
     plot.title = element_text(face = "bold", hjust = 0, size = 9.5),
     plot.subtitle = element_text(size = 8),
     axis.text.x = element_text(angle = 45, hjust = 1, size = 7.5),
     axis.text.y = element_text(size = 8.5),
     panel.grid = element_blank(),
-    legend.title = element_text(face = "bold", size = 8),
+    legend.title = element_text(face = "bold", size = 8, hjust = .5),
     legend.text = element_text(size = 7.5),
     plot.margin = margin(3, 3, 3, 3)
   )
@@ -326,30 +269,11 @@ panel_b <- ggplot(
 # c) Central accuracy and predictive interval coverage
 # -----------------------------------------------------------------------------
 
-panel_c <- ggplot(
-  dry_metrics,
-  aes(x = model_id, y = MAE)
-) +
-  geom_col(
-    width = 0.65,
-    fill = "grey80",
-    color = "grey30",
-    linewidth = 0.35
-  ) +
-  geom_text(
-    aes(
-      label = paste0(
-        sprintf("%.2f", MAE),
-        "\n",
-        captured_90,
-        "/",
-        n_years,
-        " captured"
-      )
-    ),
-    vjust = -0.25,
-    size = 2.7
-  ) +
+panel_c <- ggplot(dry_metrics, aes(x = model_id, y = MAE)) +
+  geom_col(width = 0.65, fill = "grey80", color = "grey30", linewidth = 0.35) +
+  geom_text(aes(label = paste0(sprintf("%.2f", MAE),"\n",
+        captured_90, "/", n_years," captured")),
+    vjust = -0.25,size = 2.7) +
   labs(
     x = NULL,
     y = "Mean absolute error (MAF)",
@@ -357,7 +281,7 @@ panel_c <- ggplot(
     subtitle = "Labels report MAE and observations within the 5-95% predictive interval"
   ) +
   expand_limits(y = max(dry_metrics$MAE) * 1.20) +
-  theme_bw(base_size = 9) +
+  theme_bw(base_size = 11) +
   theme(
     plot.title = element_text(face = "bold", hjust = 0, size = 9.5),
     plot.subtitle = element_text(size = 8),
@@ -372,14 +296,14 @@ bottom <- ggpubr::ggarrange(
   panel_b,
   panel_c,
   ncol = 2,
-  widths = c(1.05, 1)
+  widths = c(1, 1)
 )
 
 fig <- ggpubr::ggarrange(
   panel_a,
   bottom,
   ncol = 1,
-  heights = c(1.60, 1)
+  heights = c(1.40, 1)
 )
 
 figure_file <- file.path(
@@ -394,8 +318,8 @@ figure_file <- file.path(
 ggsave(
   filename = figure_file,
   plot = fig,
-  width = 11.5,
-  height = 7.3,
+  width = 11,
+  height = 6.5,
   units = "in",
   dpi = 600,
   bg = "white"

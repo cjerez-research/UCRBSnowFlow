@@ -2,9 +2,9 @@
 # VARIABLE IMPORTANCE BY SNOW-FLOW YEAR TYPE
 #
 # Purpose:
-#   Recover the approved SPS Figure 2 structure: four snow-flow year-type
-#   panels, common predictor axis, M0-M3 configuration colors, and one shared
-#   normalized-importance axis.
+#   Preserve the four approved snow-flow year-type panels while replacing the
+#   low-contrast point/whisker display with 100% stacked composition bars.
+#   Each M0-M3 bar shows the equal-weight RF + GBM relative importance.
 #
 # Calculation:
 #   1. Assign each held-out WY to the canonical snow-flow class.
@@ -19,9 +19,10 @@
 #      algorithm-specific normalized values.
 #
 # Display:
-#   * square = equal-weight RF + GBM ensemble-relative importance
-#   * whisker = range between RF and GBM normalized importance
-#   * color = model configuration (M0-M3), matching the approved SPS figure
+#   * four panels = held-out snow-flow year type
+#   * horizontal 100% stacked bars = M0-M3 model configurations
+#   * fill = predictor; each model bar sums to 100%
+#   * labels = ensemble-relative importance >= 8%
 #
 # Interpretation:
 #   Grouping is by the CLASS OF THE HELD-OUT YEAR. Therefore, differences among
@@ -302,231 +303,98 @@ wide[
 ]
 
 # -----------------------------------------------------------------------------
-# Plot positions and labels
+# Plot data and labels
 # -----------------------------------------------------------------------------
 
-predictor_order <- c(
-  "SWE_Ap1st",
-  "PDSI_sept",
-  "PCPN_spg",
-  "Tmax_spg",
-  "Tmin_spg"
-)
-
+predictor_order <- c("SWE_Ap1st", "PDSI_sept", "PCPN_spg", "Tmax_spg", "Tmin_spg")
 predictor_labels <- c(
-  "SWE_Ap1st" = "April 1 SWE",
-  "PDSI_sept" = "September\nPDSI",
-  "PCPN_spg" = "April-June\nPCPN",
-  "Tmax_spg" = "April-June\nTmax",
-  "Tmin_spg" = "April-June\nTmin"
+  "SWE_Ap1st" = "April 1 SWE", "PDSI_sept" = "September PDSI",
+  "PCPN_spg" = "April-June PCPN", "Tmax_spg" = "April-June Tmax",
+  "Tmin_spg" = "April-June Tmin"
 )
 
-predictor_positions <- data.table(
-  predictor = predictor_order,
-  y_base = rev(seq_along(predictor_order))
+pred_cols <- c(
+  "April 1 SWE" = "#1f78b4",
+  "September PDSI" = "#e31a1c",
+  "April-June PCPN" = "#cab2d6",
+  "April-June Tmax" = "#33a02c",
+  "April-June Tmin" = "#b2df8a",
+  "October-March PCPN" = "#a6cee3",
+  "September SPI-12" = "#ff7f00"
 )
 
-# Match the approved Figure 2 grammar: four configurations dodged vertically
-# within each predictor row.
-model_offsets <- data.table(
-  model_id = model_ids,
-  y_offset = c(0.24, 0.08, -0.08, -0.24)
+legend_order <- unname(predictor_labels[predictor_order])
+model_labels <- c(
+  "M0" = "M0\nSWE only",
+  "M1" = "M1\n+ September PDSI",
+  "M2" = "M2\n+ April-June PCPN",
+  "M3" = "M3\n+ April-June temperature"
 )
 
-plot_dt <- merge(
-  wide,
-  predictor_positions,
-  by = "predictor",
-  all.x = TRUE,
-  sort = FALSE
-)
-
-plot_dt <- merge(
-  plot_dt,
-  model_offsets,
-  by = "model_id",
-  all.x = TRUE,
-  sort = FALSE
-)
-
-if (anyNA(plot_dt$y_base) || anyNA(plot_dt$y_offset)) {
-  stop("Unexpected predictor/model encountered in Figure 2.")
-}
-
-plot_dt[, y_plot := y_base + y_offset]
+label_threshold <- 8
+plot_dt <- copy(wide)
+plot_dt[, predictor := factor(predictor, levels = predictor_order,
+                              labels = predictor_labels[predictor_order])]
 plot_dt[, model_id := factor(model_id, levels = model_ids)]
-plot_dt[
-  ,
-  snow_flow_group := factor(
-    snow_flow_group,
-    levels = class_levels
-  )
-]
+plot_dt[, snow_flow_group := factor(snow_flow_group, levels = class_levels)]
+setorder(plot_dt, snow_flow_group, model_id, predictor)
+plot_dt[, ymax := cumsum(ensemble_importance), by = .(snow_flow_group, model_id)]
+plot_dt[, ymin := ymax - ensemble_importance]
+plot_dt[, label_y := ymin + ensemble_importance / 2]
+plot_dt[, label := fifelse(ensemble_importance >= label_threshold,
+                           sprintf("%.0f%%", ensemble_importance), NA_character_)]
+plot_dt[, text_col := fifelse(
+  as.character(predictor) %in% c("April-June PCPN", "April-June Tmin"),
+  "black", "white"
+)]
 
 # -----------------------------------------------------------------------------
 # Figure
 # -----------------------------------------------------------------------------
 
-p <- ggplot(plot_dt) +
-
-  # RF-GBM span. This is algorithm sensitivity, not a confidence interval.
-  geom_segment(
-    aes(
-      x = algorithm_min,
-      xend = algorithm_max,
-      y = y_plot,
-      yend = y_plot,
-      color = model_id
-    ),
-    linewidth = 1.0,
-    alpha = 0.85,
-    lineend = "round"
-  ) +
-
-  # Endpoint caps.
-  geom_segment(
-    aes(
-      x = algorithm_min,
-      xend = algorithm_min,
-      y = y_plot - 0.045,
-      yend = y_plot + 0.045,
-      color = model_id
-    ),
-    linewidth = 0.55,
-    alpha = 0.90
-  ) +
-
-  geom_segment(
-    aes(
-      x = algorithm_max,
-      xend = algorithm_max,
-      y = y_plot - 0.045,
-      yend = y_plot + 0.045,
-      color = model_id
-    ),
-    linewidth = 0.55,
-    alpha = 0.90
-  ) +
-
-  # Equal-weight RF + GBM consensus.
-  geom_point(
-    aes(
-      x = ensemble_importance,
-      y = y_plot,
-      color = model_id,
-      fill = model_id
-    ),
-    shape = 22,
-    size = 2.55,
-    stroke = 0.40
-  ) +
-
-  facet_wrap(
-    ~ snow_flow_group,
-    ncol = 4,
-    drop = FALSE,
-    labeller = as_labeller(panel_labeller)
-  ) +
-
-  scale_x_continuous(
-    name = paste0(
-      "\u2190 Less important | More important \u2192",
-      "\nNormalized variable importance (%)"
-    ),
-    limits = c(0, 100),
-    breaks = seq(0, 100, 25),
-    expand = expansion(mult = c(0.01, 0.025))
-  ) +
-
-  scale_y_continuous(
-    name = NULL,
-    breaks = predictor_positions$y_base,
-    labels = predictor_labels[predictor_positions$predictor],
-    limits = c(0.55, 5.45),
-    expand = expansion(mult = c(0, 0))
-  ) +
-
-  scale_color_manual(
-    name = "Configuration",
-    values = SPS_RUN_COLORS,
-    breaks = model_ids,
-    drop = FALSE
-  ) +
-
-  scale_fill_manual(
-    name = "Configuration",
-    values = scales::alpha(SPS_RUN_COLORS, 0.55),
-    breaks = model_ids,
-    drop = FALSE
-  ) +
-
+p <- ggplot(plot_dt, aes(x = model_id, y = ensemble_importance, fill = predictor)) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.92,
+           color = NA, linewidth = 0) +
+  geom_label(data = plot_dt[!is.na(label)],
+             aes(x = model_id, y = label_y, label = label,
+                 fill = predictor, color = text_col),
+             inherit.aes = FALSE, size = 2.5, fontface = "bold",
+             linewidth = 0, label.padding = unit(0.08, "lines"),
+             label.r = unit(0.06, "lines"), show.legend = FALSE) +
+  coord_flip(ylim = c(0, 100)) +
+  facet_wrap(~ snow_flow_group, ncol = 4, drop = FALSE,
+             labeller = as_labeller(panel_labeller)) +
+  scale_x_discrete(name = NULL, limits = model_ids, labels = model_labels, drop = FALSE) +
+  scale_y_continuous(name = "Normalized variable importance (%)",
+                     breaks = seq(0, 100, 25), expand = expansion(mult = c(0, 0))) +
+  scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = TRUE) +
+  scale_color_identity() +
   sps_theme(11) +
-
   theme(
-    axis.title.x = element_text(
-      size = 11,
-      face = "bold"
-    ),
-    axis.text.x = element_text(
-      size = 9.5,
-      color = "black"
-    ),
-    axis.text.y = element_text(
-      size = 10.0,
-      color = "black"
-    ),
+    axis.title.x = element_text(size = 11, face = "bold"),
+    axis.text.x = element_text(size = 9.2, color = "black"),
+    axis.text.y = element_text(size = 8.6, color = "black", lineheight = 0.95),
     strip.background = element_blank(),
-    strip.text = element_text(
-      face = "bold",
-      size = 10.5,
-      hjust = 0
-    ),
-    panel.spacing.x = unit(0.75, "lines"),
-    legend.position = "bottom",
-    legend.direction = "horizontal",
-    legend.title = element_text(
-      size = 10,
-      face = "bold"
-    ),
-    legend.text = element_text(size = 10),
-    legend.key.height = unit(0.45, "cm"),
-    legend.key.width = unit(0.9, "cm"),
-    panel.grid.minor.y = element_blank(),
+    strip.text = element_text(face = "bold", size = 10.2, hjust = 0),
+    panel.spacing.x = unit(0.65, "lines"),
+    legend.position = "bottom", legend.direction = "horizontal",
+    legend.title = element_text(size = 9.5, face = "bold"),
+    legend.text = element_text(size = 8.2),
+    legend.key.height = unit(0.32, "cm"), legend.key.width = unit(0.55, "cm"),
+    legend.spacing.x = unit(0.10, "cm"),
+    panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
     plot.margin = margin(5, 5, 0, 5)
   ) +
-
-  guides(
-    color = guide_legend(
-      order = 1,
-      nrow = 1,
-      override.aes = list(
-        shape = 22,
-        size = 3.4,
-        linewidth = 1.1,
-        alpha = 1
-      )
-    ),
-    fill = "none"
-  )
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE, title.position = "left"))
 
 figure_file <- file.path(
   out_dir,
-  sprintf(
-    "Figure2_variable_importance_by_snow_flow_group_%d_%d.png",
-    ANALYSIS_START,
-    ANALYSIS_END
-  )
+  sprintf("Figure2_variable_importance_by_snow_flow_group_%d_%d.png",
+          ANALYSIS_START, ANALYSIS_END)
 )
 
-ggsave(
-  filename = figure_file,
-  plot = p,
-  width = 8.6,
-  height = 3.2,
-  units = "in",
-  dpi = 600,
-  bg = "white"
-)
+ggsave(filename = figure_file, plot = p, width = 8.6, height = 3.8,
+       units = "in", dpi = 600, bg = "white")
 
 # -----------------------------------------------------------------------------
 # Audits
@@ -643,8 +511,8 @@ fwrite(
       "RF_negative_importance_handling",
       "algorithm_normalization",
       "ensemble_weighting",
-      "point_definition",
-      "whisker_definition",
+      "bar_definition",
+      "label_definition",
       "interpretation"
     ),
     value = c(
@@ -659,8 +527,8 @@ fwrite(
       "Negative ranger permutation importance floored at zero before fold averaging",
       "Within held-out year type x algorithm x model; predictor importance sums to 100%",
       "50% RF + 50% GBM after algorithm-specific normalization",
-      "Equal-weight RF + GBM ensemble-relative importance",
-      "Min-max span of normalized RF and GBM importance; not uncertainty interval",
+      "Each stacked M0-M3 bar shows equal-weight RF + GBM ensemble-relative importance and sums to 100%",
+      "Rounded percentage labels shown only for segments >= 8%; labels are display annotations",
       "LOYO omission-stability by held-out year type; not class-specific causal attribution"
     )
   ),

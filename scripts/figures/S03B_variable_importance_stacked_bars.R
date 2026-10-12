@@ -116,17 +116,25 @@ plot_b[, label_y := ymin + mean_importance / 2]
 plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), NA_character_)]
 plot_b[, label_color := label_cols[as.character(predictor)]]
 
+plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), NA_character_)]
+plot_b[, text_col := fifelse(
+  as.character(predictor) %in% c("October-March PCPN", "April-June Tmin"),
+  "black", "white"
+)]
+
 p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.94,
            color = NA, linewidth = 0) +
-  geom_text(data = plot_b[!is.na(label)],
-            aes(x = algorithm, y = label_y, label = label),
-            inherit.aes = FALSE, color = "white", size = 3.8,
-            fontface = "bold", show.legend = FALSE) +
-  geom_text(data = plot_b[!is.na(label)],
-            aes(x = algorithm, y = label_y, label = label, color = label_color),
-            inherit.aes = FALSE, size = 3.0, fontface = "bold",
-            show.legend = FALSE) +
+  geom_label(
+    data = plot_b[!is.na(label)],
+    aes(x = algorithm, y = label_y, label = label, fill = predictor, color = text_col),
+    inherit.aes = FALSE,
+    size = 3.0, fontface = "bold",
+    label.size = 0,
+    label.padding = unit(0.10, "lines"),
+    label.r = unit(0.08, "lines"),
+    show.legend = FALSE
+  ) +
   coord_flip() +
   facet_wrap(~ model_id, ncol = 3) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +
@@ -151,6 +159,8 @@ p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
         panel.grid.major.x = element_line(color = "#bdbdbd", linetype = "dashed", linewidth = 0.15),
         plot.margin = margin(5, 5, 0, 5)) +
   guides(fill = guide_legend(nrow = 2, byrow = TRUE, title.position = "left"))
+
+p
 
 figure_file <- file.path(supp_out,
   sprintf("FigureS3_candidate_B_stacked_composition_%d_%d.png", ANALYSIS_START, ANALYSIS_END))

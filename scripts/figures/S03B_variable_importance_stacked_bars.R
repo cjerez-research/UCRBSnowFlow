@@ -128,16 +128,16 @@ p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
     aes(x = algorithm, y = label_y, label = label, fill = predictor, color = text_col),
     inherit.aes = FALSE,
     size = 3.0, fontface = "bold",
-    label.size = 0,
+    linewidth = 0,
     label.padding = unit(0.10, "lines"),
     label.r = unit(0.08, "lines"),
     show.legend = FALSE
   ) +
-  coord_flip() +
+  coord_flip(ylim = c(0, 100)) +
   facet_wrap(~ model_id, ncol = 3, labeller = as_labeller(model_labels)) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +
   scale_color_identity() +
-  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25),
+  scale_y_continuous(breaks = seq(0, 100, 25),
                      expand = expansion(mult = c(0, 0))) +
   labs(x = NULL, y = "Normalized variable importance (%)") +
   theme_bw(base_size = 11) +
@@ -164,7 +164,7 @@ figure_file <- file.path(supp_out,
   sprintf("FigureS3_candidate_B_stacked_composition_%d_%d.png", ANALYSIS_START, ANALYSIS_END))
 ggsave(figure_file, p, width = 6, height = 3.8, units = "in", dpi = 600, bg = "white")
 
-fwrite(summary_dt, file.path(aud_out, "FigureS3_candidate_summary.csv"))
+fwrite(summary_dt, file.path(aud_out, "FigureS3_candidate_B_summary.csv"))
 cat("\nFigure S3 candidate B reproduced successfully.\n")
 cat("Raw negative ranger permutation-importance values floored at zero: ", negative_rf, "\n", sep = "")
 cat("Figure:\n  ", figure_file, "\n", sep = "")

@@ -352,7 +352,8 @@ plot_dt[, text_col := fifelse(
 # Figure
 # -----------------------------------------------------------------------------
 
-p <- ggplot(plot_dt, aes(x = model_id, y = ensemble_importance, fill = predictor)) +
+p <-
+  ggplot(plot_dt, aes(x = model_id, y = ensemble_importance, fill = predictor)) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.92,
            color = NA, linewidth = 0) +
   geom_label(data = plot_dt[!is.na(label)],
@@ -364,7 +365,8 @@ p <- ggplot(plot_dt, aes(x = model_id, y = ensemble_importance, fill = predictor
   coord_flip(ylim = c(0, 100)) +
   facet_wrap(~ snow_flow_group, ncol = 4, drop = FALSE,
              labeller = as_labeller(panel_labeller)) +
-  scale_x_discrete(name = NULL, limits = model_ids, labels = model_labels, drop = FALSE) +
+  guides(fill = guide_legend(nrow = 1, byrow = TRUE, title.position = "left")) + 
+  scale_x_discrete(name = NULL, limits = rev(model_ids), labels = model_labels, drop = FALSE) +
   scale_y_continuous(name = "Normalized variable importance (%)",
                      breaks = seq(0, 100, 25), expand = expansion(mult = c(0, 0))) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = TRUE) +
@@ -375,17 +377,19 @@ p <- ggplot(plot_dt, aes(x = model_id, y = ensemble_importance, fill = predictor
     axis.text.x = element_text(size = 9.2, color = "black"),
     axis.text.y = element_text(size = 8.6, color = "black", lineheight = 0.95),
     strip.background = element_blank(),
-    strip.text = element_text(face = "bold", size = 10.2, hjust = 0),
-    panel.spacing.x = unit(0.65, "lines"),
-    legend.position = "bottom", legend.direction = "horizontal",
+    strip.text       = element_text(face = "bold", size = 10, hjust = 0),
+    panel.spacing.x  = unit(1.15, "lines"),
+    legend.position = "bottom", 
+    legend.direction = "horizontal",
     legend.title = element_text(size = 9.5, face = "bold"),
     legend.text = element_text(size = 8.2),
-    legend.key.height = unit(0.32, "cm"), legend.key.width = unit(0.55, "cm"),
+    legend.key.height = grid::unit(0.3, "cm"),
+    legend.key.width = grid::unit(0.8, "cm"),
     legend.spacing.x = unit(0.10, "cm"),
     panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
     plot.margin = margin(5, 5, 0, 5)
-  ) +
-  guides(fill = guide_legend(nrow = 2, byrow = TRUE, title.position = "left"))
+  )
+  
 
 figure_file <- file.path(
   out_dir,
@@ -393,7 +397,7 @@ figure_file <- file.path(
           ANALYSIS_START, ANALYSIS_END)
 )
 
-ggsave(filename = figure_file, plot = p, width = 8.6, height = 3.8,
+ggsave(filename = figure_file, plot = p, width = 10.2, height = 3.4,
        units = "in", dpi = 600, bg = "white")
 
 # -----------------------------------------------------------------------------

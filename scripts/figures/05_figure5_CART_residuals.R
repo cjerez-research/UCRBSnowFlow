@@ -1,18 +1,11 @@
 # FIGURE 05 + SUPPLEMENTARY RESIDUAL DIAGNOSTIC ================================
-# REPRODUCE APPROVED SPS CART DIAGNOSTIC WITH CANONICAL WY1950-2026 INPUTS
-#
-# SPS source:
-#   2-CART-M3-resid.r
-#
+#  CART DIAGNOSTIC WITH CANONICAL WY1950-2026 INPUTS
 # Main Figure 5:
 #   residual CART using September PDSI, April-June precipitation, Tmin and Tmax.
-#
 # Supplementary diagnostic:
 #   SWE-expected flow, residual distribution, and residual-predictor relations.
-#
 # CART thresholds are diagnostic partitions and are deliberately re-estimated
 # from the canonical data; old threshold values are not hard-coded.
-# =============================================================================
 
 rm(list = ls())
 gc()
@@ -114,8 +107,8 @@ legend_style <- theme(
   legend.position = "bottom",
   legend.direction = "horizontal",
   legend.title = element_text(face = "bold"),
-  legend.key.width = unit(0.45, "cm"),
-  legend.key.height = unit(0.35, "cm"),
+  legend.key.width = unit(0.55, "cm"),
+  legend.key.height = unit(0.45, "cm"),
   legend.spacing.x = unit(0.08, "cm"),
   legend.box.spacing = unit(0.05, "cm"),
   legend.margin = margin(t = 0, r = 0, b = 0, l = 0)
@@ -123,17 +116,16 @@ legend_style <- theme(
 
 legend_guide <- guides(
   fill = guide_legend(
-    nrow = 1,
-    byrow = TRUE,
-    title.position = "left",
-    title.hjust = 0.5
+    nrow = 1, byrow = TRUE,
+    title.position = "left", title.hjust = 0.5,
+    override.aes = list(shape = 21, size = 4.5, stroke = 0.45, alpha = 1)
   )
 )
 
-diag_theme <- sps_theme(11) +
+diag_theme <- sps_theme(13) +
   theme(
-    axis.title.x = element_text(size = 11, face = "bold"),
-    axis.title.y = element_text(size = 11, face = "bold")
+    axis.title.x = element_text(size = 10, face = "bold"),
+    axis.title.y = element_text(size = 10, face = "bold")
   )
 
 p_obs_expected <- ggplot(
@@ -286,8 +278,8 @@ diag_file <- file.path(
 ggsave(
   filename = diag_file,
   plot = diag_full,
-  width = 11,
-  height = 6.5,
+  width = 10,
+  height = 5.8,
   units = "in",
   dpi = 600,
   bg = "white"

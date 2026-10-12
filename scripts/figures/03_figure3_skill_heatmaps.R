@@ -61,6 +61,15 @@ setorderv(dat, YEAR_COL)
 
 model_levels <- c("M0", "M1", "M2", "M3", "M4", "M5")
 
+model_labels <- c(
+  "M0" = "M0\nSWE only",
+  "M1" = "M1\n+ September PDSI",
+  "M2" = "M2\n+ April-June PCPN",
+  "M3" = "M3\n+ April-June temperature",
+  "M4" = "M4\nOctober-March + April-June PCPN\n+ September SPI-12",
+  "M5" = "M5\nM4 + April-June temperature"
+)
+
 # -----------------------------------------------------------------------------
 # Panel a: full-period skill score heatmap
 # -----------------------------------------------------------------------------
@@ -127,6 +136,7 @@ p_a <- ggplot(
       barheight = unit(0.6, "cm")
     )
   ) +
+  scale_x_discrete(labels = model_labels) +
   labs(
     x = NULL,
     y = NULL,
@@ -134,8 +144,10 @@ p_a <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 0.8 * 11, angle = 0, hjust = 0.5),
-    axis.text.y = element_text(size = 0.8 * 11, angle = 0, hjust = 0.5),
+    axis.text.x = element_text(size = 7.4, angle = 0, hjust = 0.5,
+                               vjust = 1, lineheight = 0.92),
+    axis.text.y = element_text(size = 8.2, angle = 0, hjust = 0.5,
+                               lineheight = 0.92),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
     legend.text = element_text(size = 0.8 * 11),
@@ -162,6 +174,15 @@ year_type <- dat[, .(
 year_type[year_group == "Other", year_group := "O"]
 year_type[year_group == "Paradox Dry", year_group := "PD"]
 year_type[year_group == "Paradox Wet", year_group := "PW"]
+
+year_group_counts <- year_type[, .(n = .N), by = year_group]
+group_n <- setNames(year_group_counts$n, year_group_counts$year_group)
+group_labels <- c(
+  "FP" = sprintf("Full period\n(n = %d)", nrow(year_type)),
+  "PD" = sprintf("Paradox Dry\n(n = %d)", group_n[["PD"]]),
+  "PW" = sprintf("Paradox Wet\n(n = %d)", group_n[["PW"]]),
+  "O"  = sprintf("Other years\n(n = %d)", group_n[["O"]])
+)
 
 fw <- merge(
   foldwise,
@@ -239,6 +260,8 @@ p_b <- ggplot(
       barheight = unit(0.6, "cm")
     )
   ) +
+  scale_x_discrete(labels = model_labels[c("M1", "M2", "M3", "M4", "M5")]) +
+  scale_y_discrete(labels = group_labels) +
   labs(
     x = NULL,
     y = NULL,
@@ -246,8 +269,10 @@ p_b <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 0.8 * 11, angle = 0, hjust = 0.5),
-    axis.text.y = element_text(size = 0.8 * 11, angle = 0, hjust = 0.5),
+    axis.text.x = element_text(size = 7.2, angle = 0, hjust = 0.5,
+                               vjust = 1, lineheight = 0.92),
+    axis.text.y = element_text(size = 7.8, angle = 0, hjust = 0.5,
+                               lineheight = 0.92),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
     legend.text = element_text(size = 0.75 * 11),
@@ -278,8 +303,8 @@ figure_file <- file.path(
 ggsave(
   filename = figure_file,
   plot = fig,
-  width = 10,
-  height = 4,
+  width = 11.8,
+  height = 4.4,
   units = "in",
   dpi = 600,
   bg = "white"

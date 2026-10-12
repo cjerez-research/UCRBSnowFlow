@@ -73,8 +73,8 @@ summary_dt[, algorithm := factor(algorithm, levels = c("GBM", "RF"))]
 
 # -----------------------------------------------------------------------------
 # OPTION B: 100% stacked horizontal composition bars
-# Labels are shown only for predictor shares >= 5% to avoid clutter.
-# Percentage labels use predictor-matched text colors with a white halo.
+# Labels are shown only for predictor shares >= 8% to avoid clutter.
+# Percentage labels use predictor-matched label boxes.
 # -----------------------------------------------------------------------------
 
 plot_b <- copy(summary_dt)
@@ -82,12 +82,12 @@ plot_b[, predictor := factor(predictor, levels = predictor_order,
                              labels = predictor_labels[predictor_order])]
 
 pred_cols <- c(
-  "April 1 SWE" = "#1F78B4",
-  "September PDSI" = "#E68613",
-  "April-June PCPN" = "#33A02C",
-  "April-June Tmax" = "#D95F02",
-  "April-June Tmin" = "#C8B400",
-  "October-March PCPN" = "#4DB6C8",
+  "April 1 SWE" = "#0072B2",
+  "September PDSI" = "#E69F00",
+  "April-June PCPN" = "#009E73",
+  "April-June Tmax" = "#C44E52",
+  "April-June Tmin" = "#B79A00",
+  "October-March PCPN" = "#56B4E9",
   "September SPI-12" = "#8E63C7"
 )
 
@@ -96,31 +96,29 @@ legend_order <- c(
   "April-June Tmin", "October-March PCPN", "September SPI-12"
 )
 
-label_cols <- c(
-  "April 1 SWE" = "#0B4F7A",
-  "September PDSI" = "#8A4F00",
-  "April-June PCPN" = "#176B22",
-  "April-June Tmax" = "#8F3900",
-  "April-June Tmin" = "#756900",
-  "October-March PCPN" = "#146273",
-  "September SPI-12" = "#5E3A92"
-)
-
 # Compute label positions explicitly so percentages align exactly with the
 # stacked segments. The stack follows the narrative predictor order.
+label_threshold <- 8
 plot_b[, predictor := factor(as.character(predictor), levels = legend_order)]
 setorder(plot_b, model_id, algorithm, predictor)
 plot_b[, ymax := cumsum(mean_importance), by = .(model_id, algorithm)]
 plot_b[, ymin := ymax - mean_importance]
 plot_b[, label_y := ymin + mean_importance / 2]
-plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), NA_character_)]
-plot_b[, label_color := label_cols[as.character(predictor)]]
-
-plot_b[, label := fifelse(mean_importance >= 5, sprintf("%.0f%%", mean_importance), NA_character_)]
+plot_b[, label := fifelse(mean_importance >= label_threshold,
+                          sprintf("%.0f%%", mean_importance), NA_character_)]
 plot_b[, text_col := fifelse(
-  as.character(predictor) %in% c("October-March PCPN", "April-June Tmin"),
+  as.character(predictor) %in% c("September PDSI", "April-June Tmin", "October-March PCPN"),
   "black", "white"
 )]
+
+model_labels <- c(
+  "M0" = "M0\nSWE only",
+  "M1" = "M1\n+ September PDSI",
+  "M2" = "M2\n+ April-June PCPN",
+  "M3" = "M3\n+ April-June temperature",
+  "M4" = "M4\nOctober-March + April-June PCPN\n+ September SPI-12",
+  "M5" = "M5\nM4 + April-June temperature"
+)
 
 p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
   geom_col(position = position_stack(reverse = TRUE), width = 0.94,
@@ -136,7 +134,7 @@ p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
     show.legend = FALSE
   ) +
   coord_flip() +
-  facet_wrap(~ model_id, ncol = 3) +
+  facet_wrap(~ model_id, ncol = 3, labeller = as_labeller(model_labels)) +
   scale_fill_manual("Predictor", values = pred_cols, breaks = legend_order, drop = FALSE) +
   scale_color_identity() +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25),
@@ -146,7 +144,7 @@ p <- ggplot(plot_b, aes(x = algorithm, y = mean_importance, fill = predictor)) +
   theme(axis.text.x = element_text(size = 10, color = "black"),
         axis.text.y = element_text(size = 9.5, color = "black"),
         axis.title.x = element_text(size = 10, face = "bold"),
-        strip.text = element_text(size = 9, face = "bold"),
+        strip.text = element_text(size = 8.2, face = "bold", lineheight = 0.95),
         strip.background = element_blank(), panel.spacing.x = unit(1, "lines"),
         legend.position = "bottom", legend.direction = "horizontal",
         legend.title = element_text(size = 9, face = "bold"),

@@ -134,7 +134,7 @@ cv_summary <- df_cv %>%
   )
 
 label_text <- paste0(
-  "ρ = ", sprintf("%.2f", unname(pearson$estimate)),
+  "r = ", sprintf("%.2f", unname(pearson$estimate)),
   "\nR² = ", sprintf("%.2f", fit_glance$r.squared),
   "\np = ", format.pval(pearson$p.value, digits = 2, eps = 0.001)
 )

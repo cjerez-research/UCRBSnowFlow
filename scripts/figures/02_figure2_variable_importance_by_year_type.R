@@ -326,9 +326,9 @@ pred_cols <- c(
 legend_order <- unname(predictor_labels[predictor_order])
 model_labels <- c(
   "M0" = "M0\nSWE only",
-  "M1" = "M1\n+ September PDSI",
-  "M2" = "M2\n+ April-June PCPN",
-  "M3" = "M3\n+ April-June temperature"
+  "M1" = "M1 = M0\n+ September PDSI",
+  "M2" = "M2 = M1\n+ April-June PCPN",
+  "M3" = "M3 = M2\n+ April-June temperature"
 )
 
 label_threshold <- 8

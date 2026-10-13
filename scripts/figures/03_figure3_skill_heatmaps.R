@@ -144,8 +144,8 @@ p_a <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 8.8, angle = 0, hjust = 0.5),
-    axis.text.y = element_text(size = 8.8, angle = 0, hjust = 0.5),
+    axis.text.x = element_text(size = 11, angle = 0, hjust = 0.5),
+    axis.text.y = element_text(size = 11, angle = 0, hjust = 0.5),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
     legend.text = element_text(size = 0.8 * 11),
@@ -237,7 +237,7 @@ delta[, label := sprintf("%.0f", rmse_perc)]
 
 limit_delta <- ceiling(max(abs(delta$rmse_perc), na.rm = TRUE) / 10) * 10
 if (limit_delta < 10) limit_delta <- 10
-breaks_delta <- seq(-limit_delta, limit_delta, by = 10)
+breaks_delta <- seq(-limit_delta, limit_delta, by = 20)
 
 p_b <- ggplot(
   delta,
@@ -267,8 +267,8 @@ p_b <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 8.8, angle = 0, hjust = 0.5),
-    axis.text.y = element_text(size = 8.6, angle = 0, hjust = 0.5,
+    axis.text.x = element_text(size = 11, angle = 0, hjust = 0.5),
+    axis.text.y = element_text(size = 11, angle = 0, hjust = 0.5,
                                lineheight = 0.95),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
@@ -294,56 +294,53 @@ heatmaps <- ggpubr::ggarrange(
   widths = c(1.25, 1.05)
 )
 
+model_desc <- c(
+  "M0" = "SWE only",
+  "M1" = "M0 + September PDSI",
+  "M2" = "M1 + April-June PCPN",
+  "M3" = "M2 + April-June temperature",
+  "M4" = "October-March PCPN + September SPI-12+ April-June PCPN",
+  "M5" = "M4 + April-June temperature"
+)
+
 model_key <- ggplot() +
   xlim(0, 1) + ylim(0, 1) +
-  annotate("text", x = 0.01, y = 0.90, label = "Model configurations",
+  annotate("text", x = 0.01, y = 0.92, label = "Model configurations",
            hjust = 0, fontface = "bold", size = 3.7) +
-  annotate("text", x = 0.02, y = c(0.62, 0.34, 0.06),
-           label = c("M0", "M1", "M2"),
-           hjust = 0, fontface = "bold", size = 3.35) +
-  annotate("text", x = 0.07, y = c(0.62, 0.34, 0.06),
-           label = unname(model_desc[c("M0", "M1", "M2")]),
-           hjust = 0, size = 3.2) +
-  annotate("text", x = 0.51, y = c(0.62, 0.34, 0.06),
-           label = c("M3", "M4", "M5"),
-           hjust = 0, fontface = "bold", size = 3.35) +
-  annotate("text", x = 0.56, y = c(0.62, 0.34, 0.06),
-           label = unname(model_desc[c("M3", "M4", "M5")]),
-           hjust = 0, size = 3.2, lineheight = 0.95) +
+  
+  # Row 1: M0-M3
+  annotate("text", x = c(0.02, 0.13, 0.3, 0.48), y = 0.60,
+           label = c("M0", "M1", "M2", "M3"),
+           hjust = 0, fontface = "bold", size = 3.25) +
+  annotate("text", x = c(0.05, 0.16, 0.33, 0.51), y = 0.60,
+           label = unname(model_desc[c("M0", "M1", "M2", "M3")]),
+           hjust = 0, size = 2.95, lineheight = 0.95) +
+  
+  # Row 2: alternative branch M4-M5
+  annotate("text", x = c(0.02, 0.4), y = 0.2,
+           label = c("M4", "M5"),
+           hjust = 0, fontface = "bold", size = 3.25) +
+  annotate("text", x = c(0.05, 0.43), y = 0.18,
+           label = unname(model_desc[c("M4", "M5")]),
+           hjust = 0, size = 2.95, lineheight = 0.92) +
+  
   theme_void() +
   theme(plot.margin = margin(0, 2, 0, 2))
 
-colorbars <- ggpubr::ggarrange(
-  legend_a, legend_b,
-  ncol = 2,
-  widths = c(1.25, 1.05)
-)
+colorbars <- ggpubr::ggarrange(legend_a, legend_b, 
+                               ncol = 2, widths = c(1.5, .8))
 
-fig <- ggpubr::ggarrange(
-  heatmaps,
-  model_key,
-  colorbars,
-  ncol = 1,
-  heights = c(1, 0.22, 0.15)
-)
+fig <- ggpubr::ggarrange(heatmaps, colorbars, model_key,
+  ncol = 1, heights = c(1, 0.15, 0.22))
 
 figure_file <- file.path(
-  out_dir,
-  sprintf(
-    "Figure3_skill_heatmaps_%d_%d_RF_GBM.png",
-    ANALYSIS_START, ANALYSIS_END
-  )
-)
+  out_dir, sprintf("Figure3_skill_heatmaps_%d_%d_RF_GBM.png",
+    ANALYSIS_START, ANALYSIS_END))
 
-ggsave(
-  filename = figure_file,
+ggsave(filename = figure_file,
   plot = fig,
-  width = 10.8,
-  height = 5.2,
-  units = "in",
-  dpi = 600,
-  bg = "white"
-)
+  width = 10.8, height = 5.2,
+  units = "in", dpi = 600, bg = "white")
 
 fwrite(
   as.data.table(full_skill),

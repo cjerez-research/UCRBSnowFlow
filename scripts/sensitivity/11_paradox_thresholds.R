@@ -349,21 +349,53 @@ contrast_plot[, comparison := factor(
   )
 )]
 
+# The 60/40 definition yields no Paradox Dry years in the current record.
+# Its PD-minus-HH contrast is therefore undefined by construction; remove those
+# non-finite rows explicitly rather than letting ggplot drop them with a warning.
+contrast_plot_valid <- contrast_plot[is.finite(mean_z_difference)]
+
+missing_pd_definitions <- unique(
+  contrast_plot[
+    comparison == "Paradox Dry - High SWE-High flow" &
+      !is.finite(mean_z_difference),
+    as.character(definition)
+  ]
+)
+
+pd_note <- if (length(missing_pd_definitions)) {
+  paste0(
+    paste(missing_pd_definitions, collapse = ", "),
+    ": no Paradox Dry years; contrast undefined"
+  )
+} else {
+  NULL
+}
+
 p_contrast <- ggplot(
-  contrast_plot,
+  contrast_plot_valid,
   aes(x = variable, y = mean_z_difference, shape = definition)
 ) +
   geom_hline(yintercept = 0, linetype = 2, linewidth = 0.3, color = "grey45") +
   geom_point(size = 2.4, position = position_dodge(width = 0.45)) +
   facet_wrap(~comparison, ncol = 1) +
   coord_flip() +
-  labs(x = NULL, y = "Difference in standardized mean anomaly (z)",
-       shape = "Definition") +
-  sps_theme(11)
+  labs(
+    x = NULL,
+    y = "Difference in standardized mean anomaly (z)",
+    shape = "Definition",
+    caption = pd_note
+  ) +
+  sps_theme(11) +
+  theme(
+    plot.caption = element_text(
+      size = 8.5, hjust = 0, color = "grey30",
+      margin = margin(t = 6)
+    )
+  )
 
 ggsave(
   file.path(figure_out, "11_hydroclimate_contrast_threshold_sensitivity.png"),
-  p_contrast, width = 7.2, height = 5.2, units = "in",
+  p_contrast, width = 7.2, height = 5.4, units = "in",
   dpi = 600, bg = "white"
 )
 

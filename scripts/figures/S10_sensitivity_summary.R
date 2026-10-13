@@ -88,10 +88,8 @@ contrast_cols <- c(
 )
 
 contrast_labels <- c(
-  "Paradox Dry - High SWE-High flow" =
-    "Paradox Dry - High SWE-High flow",
-  "Paradox Wet - Low SWE-Low flow" =
-    "Paradox Wet - Low SWE-Low flow"
+  "Paradox Dry - High SWE-High flow" = "Dry contrast",
+  "Paradox Wet - Low SWE-Low flow" = "Wet contrast"
 )
 
 # -----------------------------------------------------------------------------
@@ -160,7 +158,7 @@ p_a <- ggplot(
     values = contrast_cols,
     breaks = contrast_levels,
     labels = contrast_labels,
-    name = "Contrast"
+    name = "Year-type contrast"
   ) +
   scale_shape_manual(
     values = definition_shapes,
@@ -171,26 +169,36 @@ p_a <- ggplot(
   labs(
     x = "Difference in standardized mean anomaly (z)",
     y = NULL,
-    title = "a) Hydroclimatic contrast sensitivity"
+    title = "a) Hydroclimatic contrast sensitivity",
+    subtitle = paste0(
+      "Difference = Paradox Dry - High SWE-High flow (orange) or ",
+      "Paradox Wet - Low SWE-Low flow (blue)"
+    )
   ) +
   sps_theme(10.5) +
   theme(
     plot.title = element_text(hjust = 0, face = "bold", size = 10.5),
+    plot.subtitle = element_text(hjust = 0, size = 7.9, color = "grey30"),
     axis.text.y = element_text(size = 9.2),
     axis.text.x = element_text(size = 8.7),
     axis.title.x = element_text(size = 9.5, face = "bold"),
     panel.grid.minor = element_blank(),
     legend.position = "bottom",
-    legend.box = "vertical",
-    legend.title = element_text(size = 8.3, face = "bold"),
-    legend.text = element_text(size = 7.7),
+    legend.box = "horizontal",
+    legend.direction = "horizontal",
+    legend.title = element_text(size = 8.0, face = "bold"),
+    legend.text = element_text(size = 7.4),
     legend.key.width = unit(0.45, "cm"),
     legend.key.height = unit(0.30, "cm"),
     plot.margin = margin(4, 4, 2, 4)
   ) +
   guides(
-    color = guide_legend(order = 1, nrow = 2, byrow = TRUE),
-    shape = guide_legend(order = 2, nrow = 2, byrow = TRUE)
+    color = guide_legend(
+      order = 1, nrow = 1, byrow = TRUE, title.position = "left"
+    ),
+    shape = guide_legend(
+      order = 2, nrow = 1, byrow = TRUE, title.position = "left"
+    )
   )
 
 # -----------------------------------------------------------------------------
@@ -228,6 +236,14 @@ p_b <- ggplot(
     ),
     breaks = c("Not paradox", "Paradox Dry", "Paradox Wet"),
     name = "Classification"
+  ) +
+  scale_y_discrete(
+    labels = c(
+      "Canonical historical thresholds" = "Canonical\nhistorical\nthresholds",
+      "Sample median split" = "Sample median\nsplit",
+      "Mean split" = "Mean\nsplit",
+      "60/40 percentiles" = "60/40\npercentiles"
+    )
   ) +
   scale_x_continuous(
     breaks = seq(ANALYSIS_START, ANALYSIS_END, 10),
@@ -352,12 +368,24 @@ cv_long <- melt(
 )
 cv_long[, metric := factor(metric, levels = c("RMSE", "R2", "NSE", "KGE"))]
 
+metric_labels <- c(
+  "RMSE" = "RMSE (MAF)",
+  "R2" = "R² (-)",
+  "NSE" = "NSE (-)",
+  "KGE" = "KGE (-)"
+)
+
 p_d <- ggplot(
   cv_long,
   aes(x = model_id, y = value, shape = validation, group = validation)
 ) +
   geom_point(size = 3.2, position = position_dodge(width = 0.24)) +
-  facet_wrap(~metric, scales = "free_y", nrow = 1) +
+  facet_wrap(
+    ~metric,
+    scales = "free_y",
+    nrow = 1,
+    labeller = as_labeller(metric_labels)
+  ) +
   scale_shape_manual(
     values = c(
       "LOYO" = 17,

@@ -1,80 +1,104 @@
 # UCRBSnowFlow
 
-Reproducible analysis of hydroclimatic controls on April–July naturalized flow in the Upper Colorado River Basin (UCRB) above Lees Ferry.
+Reproducible analysis supporting the manuscript **“Hydroclimatic controls of paradoxical snow-flow years in the Upper Colorado River Basin.”**
 
-## Scientific scope
+The study examines why April 1 snow water equivalent (SWE) does not always translate into proportional April-July naturalized flow at Lees Ferry. The analysis combines reconstructed April 1 SWE, antecedent basin moisture, spring precipitation and spring temperature to diagnose snow-flow departures over **WY1950-2026 (77 years)**.
 
-This repository supports the snow–flow manuscript analysis for water years 1950–2024. April 1 snow water equivalent (SWE) is treated as the baseline storage signal, and the analysis evaluates how antecedent basin state and April–June hydroclimate modify realized April–July water supply.
+## Study design
 
-This is a **single-horizon diagnostic hindcast experiment**, not the 0–24 month forecast system implemented in `InterannualFlowForecast`. The RF/GBM fitting engine is adapted from that repository, while predictor configurations remain fixed by the scientific design of this study.
+April 1 SWE provides the baseline snow-storage signal. The analysis evaluates the incremental information contributed by antecedent basin state and April-June hydroclimate using leave-one-year-out (LOYO) diagnostic hindcasts, variable-importance diagnostics, SWE-adjusted flow residuals, CART analysis, spatial composites and sensitivity tests.
 
-## Model hierarchy
+Snow-flow year types are referenced to fixed historical thresholds:
+
+- **April 1 SWE:** 390 mm water equivalent
+- **April-July flow:** 9.18 MAF, based on finalized WY1950-2019 naturalized flow
+- **Paradox Dry:** SWE >= 390 mm and flow < 9.18 MAF
+- **Paradox Wet:** SWE < 390 mm and flow >= 9.18 MAF
+
+WY2020-2026 flow values are treated as provisional extensions and are classified against, but do not redefine, the historical flow threshold.
+
+## Model configurations
 
 | Model | Predictors |
 |---|---|
 | M0 | April 1 SWE |
 | M1 | M0 + September PDSI |
-| M2 | M1 + April–June precipitation |
-| M3 | M2 + April–June minimum and maximum temperature |
-| M4 | October–March precipitation + September SPI-12 + April–June precipitation |
-| M5 | M4 + April–June minimum and maximum temperature |
+| M2 | M1 + April-June precipitation |
+| M3 | M2 + April-June minimum and maximum temperature |
+| M4 | October-March precipitation + September SPI-12 + April-June precipitation |
+| M5 | M4 + April-June minimum and maximum temperature |
 
-M0–M3 are sequential SWE-based configurations. M4–M5 are precipitation-based substitution sensitivity configurations, not additional stages of the M0–M3 hierarchy.
+M0-M3 form the sequential SWE-based hierarchy. M4-M5 are a separate precipitation-based substitution sensitivity branch.
 
-## RF + GBM engine
+## Modelling and validation
 
-The final modelling engine is adapted from `cjerez-research/InterannualFlowForecast`:
+The diagnostic hindcasts use an equal-weight Random Forest + Gradient Boosting ensemble:
 
-- **Random Forest:** `ranger`, 500 trees; `mtry` tuned by OOB MSE inside each training fold; tree-level predictions retained as the RF ensemble.
-- **Gradient Boosting:** `gbm`, 500 independently bootstrap-refitted models per fold; 500 trees/model, interaction depth 2, shrinkage 0.02, minimum node size 5.
-- **Combined ensemble:** exactly 500 RF + 500 GBM members per held-out year, giving 50/50 algorithm weight.
-- **Cross-validation:** leave-one-year-out (LOYO) over WY1950–2024. A blocked leave-`t-1,t,t+1`-out registry is also supported for the serial-persistence sensitivity analysis.
-- **Predictors:** fixed a priori by M0–M5. There are no lead-dependent availability rules and no RET50 predictor screening.
-- **Reproducibility:** deterministic seeds, explicit fold registries, settings files, session information, and hard QC checks.
+- **Random Forest:** `ranger`, 500 trees; `mtry` selected by out-of-bag error within each training fold.
+- **Gradient Boosting:** `gbm`, 500 bootstrap-refitted members per fold; 500 trees per member, interaction depth 2, shrinkage 0.02 and minimum node size 5.
+- **Combined ensemble:** 500 RF + 500 GBM members per held-out year.
+- **Validation:** LOYO over WY1950-2026, with a blocked LOYO sensitivity excluding `t-1`, `t` and `t+1` from training.
+- **Reproducibility:** deterministic seeds, explicit fold registries, QC tables, settings files and session information.
+
+The RF/GBM implementation builds on the forecast-development workflow in [InterannualFlowForecast](https://github.com/cjerez-research/InterannualFlowForecast).
 
 ## Repository structure
 
-```
+```text
 config/                 Analysis constants and model settings
-data/                   Versioned analysis inputs and data documentation
-R/                      Reusable modelling/QC functions
-scripts/                Ordered analysis workflow
-  sensitivity/          Reviewer-requested sensitivity analyses
+data/                   Source, analysis-ready and legacy-reference data
+R/                      Reusable modelling, validation and plotting functions
+scripts/
+  data/                  Data-processing utilities
+  prism/                 PRISM processing and hydroclimate derivation
+  sensitivity/           Threshold and serial-dependence sensitivity analyses
+  figures/               Main and Supplementary figure scripts
 outputs/
-  derived/              Analysis-ready products and registries
-  forecasts/            RF, GBM, and 50/50 ensemble hindcasts
-  metrics/              Skill and variable-importance products
-  audits/               QC tables, settings, and session information
-  tables/               Manuscript/supporting tables
-  figures/              Manuscript and sensitivity figures
+  derived/               Analysis-ready products and registries
+  forecasts/             RF, GBM and combined ensemble hindcasts
+  metrics/               Verification and diagnostic metrics
+  audits/                QC tables, settings and session information
+  figures/               Main, Supplementary and sensitivity figures
 ```
 
-## Canonical analysis period
+## Canonical analysis input
 
-WY1950–2024 (75 years), frozen in `config/analysis_config.R`.
+The model-ready analysis dataset is:
 
-## Expected analysis input
-
-The refactored modelling engine expects:
-
-`data/analysis_inputs/SPS_ForecastData_1950_2024.rds`
-
-with one row per water year and the variables documented in `data/README.md`.
-
-## Workflow
-
-After the analysis input is added, run from the repository root:
-
-```r
-source("scripts/03_define_model_registry.R")
-source("scripts/04_define_LOYO_registry.R")
-source("scripts/05_run_RF_LOYO.R")
-source("scripts/06_run_GBM_LOYO.R")
-source("scripts/07_build_RF_GBM_ensemble.R")
+```text
+data/analysis_inputs/SPS_ForecastData_1950_2026.rds
 ```
 
-The upstream data-building scripts, manuscript metrics, CART analysis, figures, and reviewer sensitivity analyses will be migrated from the legacy SPS project after the modelling engine has been validated against the manuscript configuration.
+with one row per water year for WY1950-2026. Data definitions and source information are documented in `data/README.md`.
 
-## Provenance
+## Core workflow
 
-The RF/GBM implementation is adapted from the final forecast engine in `InterannualFlowForecast`, but this repository does **not** inherit that project's lead-dependent predictor selection, RET50 screening, or 0–24 month forecast design.
+Run from the repository root:
+
+```bash
+Rscript scripts/01_build_analysis_dataset.R
+Rscript scripts/02_validate_legacy_dataset.R
+Rscript scripts/02b_summarize_canonical_year_types.R
+Rscript scripts/03_define_model_registry.R
+Rscript scripts/04_define_LOYO_registry.R
+Rscript scripts/05_run_RF_LOYO.R
+Rscript scripts/06_run_GBM_LOYO.R
+Rscript scripts/07_build_RF_GBM_ensemble.R
+Rscript scripts/08_build_final_verification.R
+```
+
+Reviewer-requested sensitivity analyses are in `scripts/sensitivity/`, and manuscript figures are generated from `scripts/figures/`.
+
+## Data sources
+
+The analysis uses publicly available hydroclimatic records from:
+
+- U.S. Bureau of Reclamation naturalized flow records at Lees Ferry
+- PRISM Climate Group monthly precipitation and temperature
+- NRCS/SNOTEL April 1 SWE observations
+
+Derived September PDSI, September SPI-12, reconstructed SWE, model-ready predictors and analysis outputs are generated within the repository workflow.
+
+## Citation
+
+Manuscript citation and archival DOI will be added upon publication.

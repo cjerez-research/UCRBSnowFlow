@@ -78,18 +78,13 @@ definition_shapes <- c(
 )
 
 contrast_levels <- c(
-  "Paradox Dry - High SWE-High flow",
-  "Paradox Wet - Low SWE-Low flow"
+  "Paradox Dry vs High SWE-High flow",
+  "Paradox Wet vs Low SWE-Low flow"
 )
 
 contrast_cols <- c(
-  "Paradox Dry - High SWE-High flow" = SPS_PD,
-  "Paradox Wet - Low SWE-Low flow" = SPS_PW
-)
-
-contrast_labels <- c(
-  "Paradox Dry - High SWE-High flow" = "Dry contrast",
-  "Paradox Wet - Low SWE-Low flow" = "Wet contrast"
+  "Paradox Dry vs High SWE-High flow" = SPS_PD,
+  "Paradox Wet vs Low SWE-Low flow" = SPS_PW
 )
 
 # -----------------------------------------------------------------------------
@@ -131,73 +126,67 @@ variable_levels <- c(
 contrast_long[, variable := factor(variable, levels = variable_levels)]
 contrast_long <- contrast_long[is.finite(mean_z_difference)]
 
-# Separate the two contrasts vertically within each predictor row.
-y_lookup <- setNames(seq_along(variable_levels), variable_levels)
-contrast_long[, y_base := unname(y_lookup[as.character(variable)])]
-contrast_long[, y_plot := y_base + fifelse(
-  as.character(comparison) == contrast_levels[1], 0.13, -0.13
-)]
-
+# Each facet compares paradox years with the non-paradox class having the same
+# April 1 SWE regime. The x axis is always paradox minus reference.
 p_a <- ggplot(
   contrast_long,
   aes(
     x = mean_z_difference,
-    y = y_plot,
+    y = variable,
     color = comparison,
     shape = definition
   )
 ) +
   geom_vline(xintercept = 0, linetype = 2, linewidth = 0.35, color = "grey45") +
-  geom_point(size = 2.7, stroke = 0.8) +
-  scale_y_continuous(
-    breaks = seq_along(variable_levels),
-    labels = variable_levels,
-    expand = expansion(add = c(0.45, 0.45))
+  geom_point(size = 2.5, stroke = 0.8) +
+  facet_wrap(
+    ~comparison,
+    ncol = 1,
+    labeller = as_labeller(c(
+      "Paradox Dry vs High SWE-High flow" =
+        "Paradox Dry vs High SWE-High flow",
+      "Paradox Wet vs Low SWE-Low flow" =
+        "Paradox Wet vs Low SWE-Low flow"
+    ))
   ) +
   scale_color_manual(
     values = contrast_cols,
     breaks = contrast_levels,
-    labels = contrast_labels,
-    name = "Year-type contrast"
+    guide = "none"
   ) +
   scale_shape_manual(
     values = definition_shapes,
     breaks = definition_levels,
     labels = definition_labels,
-    name = "Definition"
+    name = "Threshold definition"
   ) +
   labs(
-    x = "Difference in standardized mean anomaly (z)",
+    x = "Paradox minus reference standardized mean anomaly (z)",
     y = NULL,
     title = "a) Hydroclimatic contrast sensitivity",
-    subtitle = paste0(
-      "Difference = Paradox Dry - High SWE-High flow (orange) or ",
-      "Paradox Wet - Low SWE-Low flow (blue)"
-    )
+    subtitle = "60/40 percentiles yield no Paradox Dry years"
   ) +
   sps_theme(10.5) +
   theme(
     plot.title = element_text(hjust = 0, face = "bold", size = 10.5),
-    plot.subtitle = element_text(hjust = 0, size = 7.9, color = "grey30"),
-    axis.text.y = element_text(size = 9.2),
-    axis.text.x = element_text(size = 8.7),
-    axis.title.x = element_text(size = 9.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0, size = 7.7, color = "grey30"),
+    strip.text = element_text(face = "bold", size = 8.5),
+    axis.text.y = element_text(size = 8.6),
+    axis.text.x = element_text(size = 8.5),
+    axis.title.x = element_text(size = 9.1, face = "bold"),
     panel.grid.minor = element_blank(),
+    panel.spacing.y = unit(0.32, "lines"),
     legend.position = "bottom",
-    legend.box = "horizontal",
     legend.direction = "horizontal",
-    legend.title = element_text(size = 8.0, face = "bold"),
-    legend.text = element_text(size = 7.4),
-    legend.key.width = unit(0.45, "cm"),
-    legend.key.height = unit(0.30, "cm"),
+    legend.title = element_text(size = 7.9, face = "bold"),
+    legend.text = element_text(size = 7.2),
+    legend.key.width = unit(0.42, "cm"),
+    legend.key.height = unit(0.28, "cm"),
     plot.margin = margin(4, 4, 2, 4)
   ) +
   guides(
-    color = guide_legend(
-      order = 1, nrow = 1, byrow = TRUE, title.position = "left"
-    ),
     shape = guide_legend(
-      order = 2, nrow = 1, byrow = TRUE, title.position = "left"
+      nrow = 1, byrow = TRUE, title.position = "left"
     )
   )
 

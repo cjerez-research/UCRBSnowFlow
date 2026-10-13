@@ -240,7 +240,7 @@ p_b <- ggplot(
   scale_y_discrete(
     labels = c(
       "Canonical historical thresholds" = "Canonical\nhistorical\nthresholds",
-      "Sample median split" = "Sample median\nsplit",
+      "Sample median split" = "Sample\nmedian\nsplit",
       "Mean split" = "Mean\nsplit",
       "60/40 percentiles" = "60/40\npercentiles"
     )
@@ -317,9 +317,9 @@ p_c <- ggplot(acf_dt, aes(x = lag, y = acf)) +
     x = "Lag (years)",
     y = "Autocorrelation",
     title = "c) Serial dependence",
-    subtitle = "Dashed lines show approximate 95% bounds (±1.96/sqrt(n))"
+    # subtitle = "Dashed lines show approximate 95% bounds (±1.96/sqrt(n))"
   ) +
-  sps_theme(10.5) +
+  sps_theme(11) +
   theme(
     plot.title = element_text(hjust = 0, face = "bold", size = 10.5),
     plot.subtitle = element_text(hjust = 0, size = 8.3, color = "grey30"),
@@ -397,9 +397,9 @@ p_d <- ggplot(
     x = "Model configuration",
     y = NULL,
     title = "d) Sensitivity to adjacent-year exclusion",
-    subtitle = "Blocked LOYO excludes t-1, t, and t+1 from training"
+    # subtitle = "Blocked LOYO excludes t-1, t, and t+1 from training"
   ) +
-  sps_theme(10.5) +
+  sps_theme(11) +
   theme(
     plot.title = element_text(hjust = 0, face = "bold", size = 10.5),
     plot.subtitle = element_text(hjust = 0, size = 8.3, color = "grey30"),
@@ -434,7 +434,7 @@ fig <- ggpubr::ggarrange(
   p_c,
   p_d,
   ncol = 1,
-  heights = c(1.10, 0.82, 0.78),
+  heights = c(1, .8, .8),
   align = "v"
 )
 
@@ -450,7 +450,7 @@ ggsave(
   filename = figure_file,
   plot = fig,
   width = 10.0,
-  height = 10.2,
+  height = 8.2,
   units = "in",
   dpi = 600,
   bg = "white"

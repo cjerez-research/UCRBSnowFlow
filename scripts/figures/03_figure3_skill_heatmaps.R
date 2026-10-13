@@ -61,13 +61,13 @@ setorderv(dat, YEAR_COL)
 
 model_levels <- c("M0", "M1", "M2", "M3", "M4", "M5")
 
-model_labels <- c(
-  "M0" = "M0\nSWE only",
-  "M1" = "M1\n+ September PDSI",
-  "M2" = "M2\n+ April-June PCPN",
-  "M3" = "M3\n+ April-June temperature",
-  "M4" = "M4\nOctober-March + April-June PCPN\n+ September SPI-12",
-  "M5" = "M5\nM4 + April-June temperature"
+model_desc <- c(
+  "M0" = "SWE only",
+  "M1" = "+ September PDSI",
+  "M2" = "+ April-June PCPN",
+  "M3" = "+ April-June temperature",
+  "M4" = "October-March PCPN + April-June PCPN\n+ September SPI-12",
+  "M5" = "M4 + April-June temperature"
 )
 
 # -----------------------------------------------------------------------------
@@ -136,7 +136,7 @@ p_a <- ggplot(
       barheight = unit(0.6, "cm")
     )
   ) +
-  scale_x_discrete(labels = model_labels) +
+  scale_x_discrete(labels = model_levels) +
   labs(
     x = NULL,
     y = NULL,
@@ -144,10 +144,8 @@ p_a <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 7.4, angle = 0, hjust = 0.5,
-                               vjust = 1, lineheight = 0.92),
-    axis.text.y = element_text(size = 8.2, angle = 0, hjust = 0.5,
-                               lineheight = 0.92),
+    axis.text.x = element_text(size = 8.8, angle = 0, hjust = 0.5),
+    axis.text.y = element_text(size = 8.8, angle = 0, hjust = 0.5),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
     legend.text = element_text(size = 0.8 * 11),
@@ -260,7 +258,7 @@ p_b <- ggplot(
       barheight = unit(0.6, "cm")
     )
   ) +
-  scale_x_discrete(labels = model_labels[c("M1", "M2", "M3", "M4", "M5")]) +
+  scale_x_discrete(labels = c("M1", "M2", "M3", "M4", "M5")) +
   scale_y_discrete(labels = group_labels) +
   labs(
     x = NULL,
@@ -269,10 +267,9 @@ p_b <- ggplot(
   ) +
   sps_theme(11) +
   theme(
-    axis.text.x = element_text(size = 7.2, angle = 0, hjust = 0.5,
-                               vjust = 1, lineheight = 0.92),
-    axis.text.y = element_text(size = 7.8, angle = 0, hjust = 0.5,
-                               lineheight = 0.92),
+    axis.text.x = element_text(size = 8.8, angle = 0, hjust = 0.5),
+    axis.text.y = element_text(size = 8.6, angle = 0, hjust = 0.5,
+                               lineheight = 0.95),
     plot.title = element_text(size = 11, hjust = 0, face = "bold"),
     legend.position = "bottom",
     legend.text = element_text(size = 0.75 * 11),
@@ -281,15 +278,53 @@ p_b <- ggplot(
     legend.key.height = unit(0.5, "cm")
   )
 
-fig <- ggpubr::ggarrange(
-  p_a,
-  p_b,
+# -----------------------------------------------------------------------------
+# Shared model-configuration key and figure assembly
+# -----------------------------------------------------------------------------
+
+legend_a <- ggpubr::get_legend(p_a)
+legend_b <- ggpubr::get_legend(p_b)
+
+p_a_noleg <- p_a + theme(legend.position = "none")
+p_b_noleg <- p_b + theme(legend.position = "none")
+
+heatmaps <- ggpubr::ggarrange(
+  p_a_noleg, p_b_noleg,
+  ncol = 2, align = "h",
+  widths = c(1.25, 1.05)
+)
+
+model_key <- ggplot() +
+  xlim(0, 1) + ylim(0, 1) +
+  annotate("text", x = 0.01, y = 0.90, label = "Model configurations",
+           hjust = 0, fontface = "bold", size = 3.7) +
+  annotate("text", x = 0.02, y = c(0.62, 0.34, 0.06),
+           label = c("M0", "M1", "M2"),
+           hjust = 0, fontface = "bold", size = 3.35) +
+  annotate("text", x = 0.07, y = c(0.62, 0.34, 0.06),
+           label = unname(model_desc[c("M0", "M1", "M2")]),
+           hjust = 0, size = 3.2) +
+  annotate("text", x = 0.51, y = c(0.62, 0.34, 0.06),
+           label = c("M3", "M4", "M5"),
+           hjust = 0, fontface = "bold", size = 3.35) +
+  annotate("text", x = 0.56, y = c(0.62, 0.34, 0.06),
+           label = unname(model_desc[c("M3", "M4", "M5")]),
+           hjust = 0, size = 3.2, lineheight = 0.95) +
+  theme_void() +
+  theme(plot.margin = margin(0, 2, 0, 2))
+
+colorbars <- ggpubr::ggarrange(
+  legend_a, legend_b,
   ncol = 2,
-  align = "h",
-  common.legend = FALSE,
-  legend = "bottom",
-  widths = c(1.25, 1.05),
-  heights = c(1, 1)
+  widths = c(1.25, 1.05)
+)
+
+fig <- ggpubr::ggarrange(
+  heatmaps,
+  model_key,
+  colorbars,
+  ncol = 1,
+  heights = c(1, 0.22, 0.15)
 )
 
 figure_file <- file.path(
@@ -303,8 +338,8 @@ figure_file <- file.path(
 ggsave(
   filename = figure_file,
   plot = fig,
-  width = 11.8,
-  height = 4.4,
+  width = 10.8,
+  height = 5.2,
   units = "in",
   dpi = 600,
   bg = "white"

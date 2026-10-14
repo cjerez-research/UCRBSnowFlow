@@ -9,15 +9,11 @@
 # reference month using a strict coordinate tolerance.
 # =============================================================================
 
-assign_prism_cell_ids <- function(
-  dt,
-  expected_n = PRISM_EXPECTED_FULL_GRID_CELLS,
-  expected_dates = PRISM_EXPECTED_DATES,
-  reference_date = PRISM_REFERENCE_GRID_DATE,
-  tolerance_deg = PRISM_GRID_TOLERANCE_DEG
-) {
-  required <- c("lon", "lat", "date")
-  missing <- setdiff(required, names(dt))
+assign_prism_cell_ids = function(dt, expected_n = PRISM_EXPECTED_FULL_GRID_CELLS,
+  expected_dates        = PRISM_EXPECTED_DATES, reference_date = PRISM_REFERENCE_GRID_DATE,
+  tolerance_deg         = PRISM_GRID_TOLERANCE_DEG) {
+  required              = c("lon", "lat", "date")
+  missing               = setdiff(required, names(dt))
   if (length(missing)) {
     stop("PRISM table missing: ", paste(missing, collapse = ", "))
   }
@@ -26,16 +22,13 @@ assign_prism_cell_ids <- function(
     dt[, date := as.Date(date)]
   }
   if (anyNA(dt$date)) stop("PRISM table contains unparseable dates.")
-
-  counts <- dt[, .N, by = date][order(date)]
+  counts = dt[, .N, by = date][order(date)]
   if (!identical(counts$date, expected_dates)) {
     stop("PRISM monthly date vector is incomplete or unexpected.")
   }
   if (any(counts$N != expected_n)) {
-    bad <- counts[N != expected_n]
-    stop(
-      "PRISM monthly row count differs from ", expected_n,
-      " for ", nrow(bad), " month(s)."
+    bad = counts[N != expected_n]
+    stop("PRISM monthly row count differs from ", expected_n, " for ", nrow(bad), " month(s)."
     )
   }
 
@@ -45,50 +38,29 @@ assign_prism_cell_ids <- function(
   data.table::setorder(dt, date, lat, lon)
   dt[, cell_id := seq_len(.N), by = date]
 
-  ref <- dt[
-    date == reference_date,
-    .(cell_id, ref_lon = lon, ref_lat = lat)
-  ]
+  ref = dt[date == reference_date, .(cell_id, ref_lon = lon, ref_lat = lat)]
   data.table::setorder(ref, cell_id)
 
-  if (nrow(ref) != expected_n ||
-      !identical(ref$cell_id, seq_len(expected_n))) {
+  if (nrow(ref) != expected_n || !identical(ref$cell_id, seq_len(expected_n))) {
     stop("Reference PRISM month cannot define a complete ranked grid.")
   }
 
-  ref_lon <- ref$ref_lon
-  ref_lat <- ref$ref_lat
+  ref_lon      = ref$ref_lon
+  ref_lat      = ref$ref_lat
+  geometry_qc  = dt[, .(n_rows = .N, max_abs_dlon = max(abs(lon - ref_lon[cell_id])),
+      max_abs_dlat = max(abs(lat - ref_lat[cell_id]))), by = date][order(date)]
 
-  geometry_qc <- dt[
-    ,
-    .(
-      n_rows = .N,
-      max_abs_dlon = max(abs(lon - ref_lon[cell_id])),
-      max_abs_dlat = max(abs(lat - ref_lat[cell_id]))
-    ),
-    by = date
-  ][order(date)]
-
-  geometry_qc[
-    ,
-    pass := n_rows == expected_n &
-      max_abs_dlon <= tolerance_deg &
-      max_abs_dlat <= tolerance_deg
-  ]
+  geometry_qc[, pass := n_rows == expected_n & max_abs_dlon <= tolerance_deg &
+      max_abs_dlat <= tolerance_deg]
 
   if (any(!geometry_qc$pass)) {
-    bad <- geometry_qc[!pass]
+    bad = geometry_qc[!pass]
     print(bad)
-    stop(
-      "One or more monthly PRISM grids are not geometrically equivalent to ",
-      as.character(reference_date), " within tolerance ", tolerance_deg, " degrees."
-    )
+    stop("One or more monthly PRISM grids are not geometrically equivalent to ",
+      as.character(reference_date), " within tolerance ", tolerance_deg, " degrees.")
   }
 
   # cell_id is added to dt by reference. Return the reference geometry and QC
   # explicitly; do not rely on custom attributes surviving function scope.
-  invisible(list(
-    reference_grid = ref,
-    geometry_qc = geometry_qc
-  ))
+  invisible(list(reference_grid = ref, geometry_qc = geometry_qc))
 }

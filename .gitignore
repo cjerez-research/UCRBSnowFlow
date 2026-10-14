@@ -8,8 +8,18 @@ renv/library/
 renv/staging/
 *.tmp
 *.log
+Rplots.pdf
 
-# Data and scientific outputs are intentionally versioned in this repository.
+# Local maintenance utilities
+tools/
+
+# Data and final manuscript figures are intentionally versioned.
+# Reproducible intermediate outputs remain local.
+outputs/audits/
+outputs/derived/
+outputs/forecasts/
+outputs/metrics/
+outputs/models/
 
 # Large reproducible/downloaded intermediates are not versioned.
 cache/

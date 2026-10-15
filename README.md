@@ -11,11 +11,11 @@ April 1 SWE provides the baseline snow-storage signal. The analysis evaluates th
 Snow-flow year types are referenced to fixed historical thresholds:
 
 - **April 1 SWE:** 390 mm water equivalent
-- **April-July flow:** 9.18 MAF, based on finalized WY1950-2019 naturalized flow
-- **Paradox Dry:** SWE >= 390 mm and flow < 9.18 MAF
-- **Paradox Wet:** SWE < 390 mm and flow >= 9.18 MAF
+- **April-July flow:** 8.597776 MAF (≈8.60 MAF), the median over WY1950-2026
+- **Paradox Dry:** SWE >= 390 mm and flow < 8.597776 MAF
+- **Paradox Wet:** SWE < 390 mm and flow >= 8.597776 MAF
 
-WY2020-2026 flow values are treated as provisional extensions and are classified against, but do not redefine, the historical flow threshold.
+WY2020-2026 flow values remain identified as provisional, but they are included in the full-period flow median used for classification.
 
 ## Model configurations
 

@@ -48,14 +48,14 @@ dir.create(aud_dir, recursive = TRUE, showWarnings = FALSE)
 
 # Shared display settings ------------------------------------------------------
 
-definition_levels = c("Canonical historical thresholds", "Sample median split", "Mean split",
+definition_levels = c("Canonical thresholds", "Sample median split", "Mean split",
   "60/40 percentiles")
 
-definition_labels = c("Canonical historical thresholds" = "Canonical thresholds",
+definition_labels = c("Canonical thresholds" = "Canonical thresholds",
   "Sample median split" = "Sample median", "Mean split" = "Mean",
   "60/40 percentiles" = "60/40 percentiles")
 
-definition_shapes = c("Canonical historical thresholds" = 21, "Sample median split" = 22,
+definition_shapes = c("Canonical thresholds" = 21, "Sample median split" = 22,
   "Mean split" = 23, "60/40 percentiles" = 24)
 
 contrast_levels = c("Paradox Dry vs High SWE-High flow", "Paradox Wet vs Low SWE-Low flow")
@@ -141,7 +141,7 @@ p_b = ggplot(membership, aes(x = wyears, y = definition, fill = paradox_status))
       "Paradox Wet" = SPS_PW), breaks = c("Not paradox", "Paradox Dry", "Paradox Wet"),
     name = "Classification") +
   scale_y_discrete(labels = c(
-      "Canonical historical thresholds" = "Canonical\nhistorical\nthresholds",
+      "Canonical thresholds" = "Canonical\nhistorical\nthresholds",
       "Sample median split" = "Sample\nmedian\nsplit", "Mean split" = "Mean\nsplit",
       "60/40 percentiles" = "60/40\npercentiles")) +
   scale_x_continuous(breaks = seq(ANALYSIS_START +10 , ANALYSIS_END, 20), expand = c(0, 0)) +

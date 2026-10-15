@@ -37,9 +37,9 @@ the approved main-text graphics.
 The primary snow-flow classification uses a fixed April 1 SWE threshold of
 390 mm, anchored to the observed SNOTEL/NRCS SWE median. The reconstructed SWE
 series supplies annual predictor values but does not redefine this threshold.
-The April-July flow threshold is the median over the finalized historical
-reference WY1950-2019. Provisional WY2020-2026 values are classified against
-that frozen historical threshold and do not redefine it.
+The April-July flow threshold is the median over the full WY1950-2026
+analysis period. Provisional WY2020-2026 values remain identified as provisional
+but are included in the classification-threshold calculation.
 
 1. Threshold sensitivity: median vs mean vs 60/40 definitions; class counts,
    overlap/Jaccard, and continuous-residual contrasts.

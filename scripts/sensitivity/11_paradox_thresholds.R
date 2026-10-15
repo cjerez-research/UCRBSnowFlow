@@ -2,7 +2,7 @@
 # PARADOX-YEAR THRESHOLD SENSITIVITY
 #
 # Reviewer-response analysis:
-#   1) canonical historical thresholds used by the manuscript;
+#   1) canonical thresholds used by the manuscript;
 #   2) sample-median split;
 #   3) mean split;
 #   4) stricter 60/40 percentile definition;
@@ -53,7 +53,7 @@ flow_ref = dat[get(YEAR_COL) >= FLOW_CLASSIFICATION_REFERENCE_START &
 expected_ref_n = FLOW_CLASSIFICATION_REFERENCE_END -
   FLOW_CLASSIFICATION_REFERENCE_START + 1L
 if (nrow(flow_ref) != expected_ref_n) {
-  stop("Finalized flow reference period is incomplete.")
+  stop("Configured flow reference period is incomplete.")
 }
 
 swe            = dat[["SWE_Ap1st"]]
@@ -61,7 +61,7 @@ flow           = dat[[TARGET_COL]]
 flow_ref_vec   = flow_ref[[TARGET_COL]]
 canonical_swe  = SWE_CLASSIFICATION_THRESHOLD_MM
 canonical_flow = sps_flow_threshold(as.data.frame(dat))
-thresholds     = data.table(definition = c("Canonical historical thresholds",
+thresholds     = data.table(definition = c("Canonical thresholds",
     "Sample median split", "Mean split", "60/40 percentiles"), swe_low = c(canonical_swe,
     stats::median(swe), mean(swe), as.numeric(stats::quantile(swe, 0.40, type = 7))),
   swe_high = c(canonical_swe, stats::median(swe), mean(swe),
@@ -71,7 +71,7 @@ thresholds     = data.table(definition = c("Canonical historical thresholds",
     stats::median(flow_ref_vec), mean(flow_ref_vec),
     as.numeric(stats::quantile(flow_ref_vec, 0.60, type = 7))))
 
-thresholds[, definition := factor(definition, levels = c("Canonical historical thresholds",
+thresholds[, definition := factor(definition, levels = c("Canonical thresholds",
     "Sample median split", "Mean split", "60/40 percentiles"))]
 
 classify = function(swe, flow, swe_low, swe_high, flow_low, flow_high) {
@@ -100,7 +100,7 @@ get_years = function(definition_name, class_name) {
       as.character(year_type) == class_name, wyears]
 }
 
-baseline_name      = "Canonical historical thresholds"
+baseline_name      = "Canonical thresholds"
 comparison_names   = setdiff(as.character(thresholds$definition), baseline_name)
 paradox_types      = c("Paradox Dry", "Paradox Wet")
 membership_overlap = rbindlist(lapply(comparison_names, function(defn) {

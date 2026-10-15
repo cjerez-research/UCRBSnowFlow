@@ -71,7 +71,8 @@ comparison     = rbindlist(lapply(numeric_common, function(v) {
 
 # Key manuscript classification thresholds.
 # SWE uses the fixed observed-SNOTEL median (390 mm) by team decision; flow
-# uses the median of the shared comparison period.
+# uses the median over the full configured WY1950-2026 analysis period,
+# including provisional WY2020-2026 values.
 flow_reference_threshold = sps_flow_threshold(as.data.frame(new))
 classify_reference       = function(dt) {
   swe_med                  = SWE_CLASSIFICATION_THRESHOLD_MM

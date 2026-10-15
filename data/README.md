@@ -77,15 +77,15 @@ reconstructed values are not spliced within the modelling dataset.
 
 ## Flow status and classification reference
 
-The Lees Ferry target extends through WY2026. WY1950-2019 values form the finalized
-historical reference used to define the April-July flow threshold. WY2020-2026 are
-treated as provisional extensions and are evaluated against, but do not redefine,
-that historical distribution.
+The Lees Ferry target extends through WY2026. WY1950-2019 values are finalized and
+WY2020-2026 remain provisional. By team decision, the April-July flow classification
+threshold is calculated from the full WY1950-2026 analysis period, including those
+provisional extensions.
 
 The canonical snow-flow classification uses:
 
 - April 1 SWE threshold: 390 mm water equivalent;
-- April-July flow threshold: 9.18 MAF, based on finalized WY1950-2019 flow.
+- April-July flow threshold: 8.597776 MAF (approximately 8.60 MAF), the median over WY1950-2026.
 
 ## Legacy references
 

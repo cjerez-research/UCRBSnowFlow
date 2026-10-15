@@ -263,7 +263,7 @@ fwrite(data.table(setting = c("year_type_definition", "aggregation_order",
       "RF_negative_importance_handling", "algorithm_normalization", "ensemble_weighting",
       "bar_definition", "label_definition", "interpretation"), value = c(paste0(
         "Held-out WY classified using SWE threshold ", swe_thr,
-        " mm and finalized-reference flow threshold ", sprintf("%.6f", flow_thr), " MAF"),
+        " mm and full-period flow threshold ", sprintf("%.6f", flow_thr), " MAF"),
       "Mean raw importance across LOYO folds within held-out year type first; normalize second",
       "Negative ranger permutation importance floored at zero before fold averaging",
       "Within held-out year type x algorithm x model; predictor importance sums to 100%",

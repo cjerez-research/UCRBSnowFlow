@@ -84,5 +84,12 @@ GBM_MIN_OBS_NODE      = 5L
 GBM_BAG_FRACTION      = 1
 GBM_N_WORKERS         = 4L
 
+# RQ1 development-stage predictor pruning (RF P10 / GBM P20 + RET50).
+# Model M0 has only SWE, so its one predictor is retained by design.
+PRUNING_RF_THRESHOLD  = 0.10
+PRUNING_GBM_THRESHOLD = 0.20
+PRUNING_RETENTION     = 0.50
+PRUNING_MIN_PREDICTORS = 2L
+
 # Reproducible deterministic seed base.
 BASE_SEED = 20261008L

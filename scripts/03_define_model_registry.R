@@ -1,7 +1,7 @@
 # MODEL 03 =====================================================================
-# DEFINE FIXED M0-M5 MODEL REGISTRY
-# Predictor membership is fixed a priori by the manuscript design.
-# No target-based screening, lead-based availability logic, or RET50 filtering.
+# DEFINE M0-M5 ELIGIBLE PREDICTOR REGISTRY
+# The hierarchy is fixed a priori by the manuscript design.
+# Development-stage iterative pruning and RET50 happen separately in 04b.
 # =============================================================================
 
 rm(list = ls())

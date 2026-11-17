@@ -1,5 +1,5 @@
 # MODEL 05 =====================================================================
-# FINAL RANDOM FOREST LOYO FOR M0-M5 WITH RET50-FROZEN PREDICTORS
+# FINAL RANDOM FOREST LOYO FOR FIXED M0-M5 CONFIGURATIONS
 #
 # Adapted from InterannualFlowForecast final RF engine:
 #   * ranger
@@ -7,8 +7,7 @@
 #   * 500-tree final forest
 #   * tree-level predictions retained as the RF ensemble
 #
-# Uses development-stage RF-P10 / GBM-P20 + RET50 frozen registry (script 04b).
-# No predictor pruning is performed on the final LOYO test year.
+# Unlike IFF, predictors are fixed by M0-M5 and there is no RET50 screening.
 # =============================================================================
 
 rm(list = ls())
@@ -27,8 +26,7 @@ source(file.path(repo_root, "R", "fit_rf.R"))
 model_registry_file = file.path(derived_dir, "03_model_registry", "03_model_registry.rds")
 fold_file           = file.path(derived_dir, "04_LOYO_registry", "04_LOYO_fold_registry.rds")
 membership_file     = file.path(derived_dir, "04_LOYO_registry", "04_LOYO_membership.rds")
-fixed_file          = file.path(derived_dir, "04b_development_RET50", "04b_fixed_predictor_registry.rds")
-required            = c(analysis_input_file, model_registry_file, fold_file, membership_file, fixed_file)
+required            = c(analysis_input_file, model_registry_file, fold_file, membership_file)
 missing             = required[!file.exists(required)]
 if (length(missing)) {
   stop("Missing required input(s):\n  ", paste(missing, collapse = "\n  "))
@@ -40,20 +38,11 @@ setorderv(dat, YEAR_COL)
 model_registry = as.data.table(readRDS(model_registry_file))
 fold_registry  = as.data.table(readRDS(fold_file))
 membership     = as.data.table(readRDS(membership_file))
-fixed_registry = as.data.table(readRDS(fixed_file))
-fixed_md5 = unname(tools::md5sum(fixed_file))
-if (!all(c("algorithm", "model_id", "predictor", "final_selected") %in% names(fixed_registry)) ||
-    any(fixed_registry$final_selected != TRUE)) {
-  stop("Missing or invalid RET50 frozen-predictor registry.")
-}
 out_dir        = file.path(forecast_dir, "05_RF_LOYO")
 met_dir        = file.path(metric_dir, "05_RF_LOYO")
 aud_dir        = file.path(audit_dir, "05_RF_LOYO")
 analysis_md5   = unname(tools::md5sum(analysis_input_file))
-run_signature  = paste(substr(analysis_md5, 1L, 12L),
-  substr(fixed_md5, 1L, 12L),
-  substr(unname(tools::md5sum(file.path(repo_root, "config", "analysis_config.R"))), 1L, 8L),
-  substr(unname(tools::md5sum(file.path(repo_root, "R", "fit_rf.R"))), 1L, 8L), sep = "_")
+run_signature  = substr(analysis_md5, 1L, 12L)
 chk_dir        = file.path(model_dir, "05_RF_LOYO", "checkpoints",
   paste0("WY", ANALYSIS_START, "_", ANALYSIS_END, "_", run_signature))
 for (dd in c(out_dir, met_dir, aud_dir, chk_dir)) {
@@ -68,14 +57,7 @@ diagnostics_list = list()
 counter          = 0L
 for (m_idx in seq_len(nrow(model_registry))) {
   model_id   = model_registry$model_id[m_idx]
-  initial = predictors_for_model(model_registry, model_id)
-  current_id = model_id
-  predictors = fixed_registry[algorithm == "RF" & model_id == current_id, predictor]
-  if (!length(predictors) || anyDuplicated(predictors) ||
-      !all(predictors %in% initial) ||
-      length(predictors) < min(PRUNING_MIN_PREDICTORS, length(initial))) {
-    stop("Invalid RF frozen RET50 predictors for ", model_id)
-  }
+  predictors = predictors_for_model(model_registry, model_id)
   cat("\n", model_id, " | predictors: ", paste(predictors, collapse = ", "), "\n", sep = "")
   model_summary = vector("list", nrow(fold_registry))
   for (ii in seq_len(nrow(fold_registry))) {
@@ -167,12 +149,12 @@ fwrite(qc, file.path(aud_dir, "05_RF_LOYO_hard_QC.csv"))
 settings = data.table(setting = c("analysis_period", "models", "predictor_rule",
     "mtry_rule", "mtry_scope", "final_trees",
     "tuning_trees", "min_node_size", "ensemble_member_definition",
-    "analysis_input_md5", "RET50_registry_md5", "checkpoint_run_signature"), value = c(
+    "analysis_input_md5", "checkpoint_run_signature"), value = c(
     paste0("WY", ANALYSIS_START, "-", ANALYSIS_END), paste(MODEL_IDS, collapse = ";"),
-    "development-stage RF pruning + RET50 frozen predictor sets", "minimum OOB MSE over mtry=1:p",
+    "fixed a priori by M0-M5; no pruning", "minimum OOB MSE over mtry=1:p",
     "training fold only", as.character(RF_N_TREES), as.character(RF_TUNING_TREES),
     as.character(RF_MIN_NODE_SIZE), "one prediction from each tree in the final ranger forest",
-    analysis_md5, fixed_md5, run_signature))
+    analysis_md5, run_signature))
 fwrite(settings, file.path(aud_dir, "05_RF_LOYO_settings.csv"))
 writeLines(capture.output(sessionInfo()), file.path(aud_dir, "05_RF_LOYO_sessionInfo.txt"))
 cat("\nRF LOYO completed successfully.\n")

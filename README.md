@@ -40,26 +40,7 @@ The diagnostic hindcasts use an equal-weight Random Forest + Gradient Boosting e
 - **Validation:** LOYO over WY1950-2026, with a blocked LOYO sensitivity excluding `t-1`, `t` and `t+1` from training.
 - **Reproducibility:** deterministic seeds, explicit fold registries, QC tables, settings files and session information.
 
-**Predictor selection (development stage):** Each M0–M5 configuration defines the
-eligible predictors. Within each development LOYO fold, RF iteratively removes the
-lowest-importance predictor below 10% of the maximum positive permutation
-importance; GBM applies the same iterative rule below 20% of its maximum
-relative influence. Each removal is followed by a refit. At least two variables
-are retained, except M0, whose sole April 1 SWE predictor cannot be pruned.
-RET50 retains variables selected in at least 50% of the development folds,
-separately for RF and GBM within each model configuration. These sets are then
-frozen before fitting the 500+500-member final LOYO ensembles.
-
-**Validation scope:** The development-stage RET50 sets are identified using the
-same WY1950–2026 historical period evaluated in the subsequent fixed-set LOYO.
-Thus the final results are retrospective diagnostics and do not constitute fully
-nested, independent evaluation of the entire predictor-selection procedure.
-For an unbiased assessment of the complete adaptive procedure, nested
-selection within each outer training fold or a separate validation period is
-required. Historical results and figures must be regenerated after this change.
-
-The RF/GBM implementation builds on the forecast-development workflow in
-[InterannualFlowForecast](https://github.com/cjerez-research/InterannualFlowForecast).
+The RF/GBM implementation builds on the forecast-development workflow in [InterannualFlowForecast](https://github.com/cjerez-research/InterannualFlowForecast).
 
 ## Repository structure
 
@@ -100,7 +81,6 @@ Rscript scripts/02_validate_legacy_dataset.R
 Rscript scripts/02b_summarize_canonical_year_types.R
 Rscript scripts/03_define_model_registry.R
 Rscript scripts/04_define_LOYO_registry.R
-Rscript scripts/04b_develop_RET50_predictors.R
 Rscript scripts/05_run_RF_LOYO.R
 Rscript scripts/06_run_GBM_LOYO.R
 Rscript scripts/07_build_RF_GBM_ensemble.R
